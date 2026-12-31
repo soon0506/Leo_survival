@@ -435,21 +435,21 @@ export function createContinentLayout(seed, continentIndex, mode = 'A', customTa
 
   // 초기 캠프 주변 집 건설 패드 2곳 (추가 집 터는 적 성 정복 시 영토 확장으로 해금!)
   const housePadSpots = [
-    { col: Math.max(0, camp.col - 1), row: camp.row, x: campPos.x - 156, y: campPos.y + 8 },
-    { col: Math.min(gridSize - 1, camp.col + 1), row: camp.row, x: campPos.x + 156, y: campPos.y + 8 },
+    { col: Math.max(0, camp.col - 1), row: camp.row, x: campPos.x - 184, y: campPos.y + 34 },
+    { col: Math.min(gridSize - 1, camp.col + 1), row: camp.row, x: campPos.x + 184, y: campPos.y + 34 },
   ];
 
-  // 초기 캠프 방어 장벽 패드 3곳 (북쪽 중앙, 서쪽, 동쪽 요충지)
+  // 초기 캠프 방어 장벽 패드 3곳 (서로 겹치지 않게 넉넉한 간격으로 배치)
   const wallPadSpots = [
-    { id: 'wall-north', label: '북쪽 장벽', x: campPos.x, y: campPos.y - 118, orientation: 'h', col: camp.col, row: Math.max(0, camp.row - 1) },
-    { id: 'wall-west', label: '서쪽 장벽', x: campPos.x - 134, y: campPos.y - 54, orientation: 'v', col: Math.max(0, camp.col - 1), row: camp.row },
-    { id: 'wall-east', label: '동쪽 장벽', x: campPos.x + 134, y: campPos.y - 54, orientation: 'v', col: Math.min(gridSize - 1, camp.col + 1), row: camp.row },
+    { id: 'wall-north', label: '북쪽 장벽', x: campPos.x, y: campPos.y - 128, orientation: 'h', col: camp.col, row: Math.max(0, camp.row - 1) },
+    { id: 'wall-west', label: '서쪽 장벽', x: campPos.x - 186, y: campPos.y - 50, orientation: 'v', col: Math.max(0, camp.col - 1), row: camp.row },
+    { id: 'wall-east', label: '동쪽 장벽', x: campPos.x + 186, y: campPos.y - 50, orientation: 'v', col: Math.min(gridSize - 1, camp.col + 1), row: camp.row },
   ];
 
-  // 초기 캠프 감시탑 패드 2곳 (북서/북동)
+  // 초기 캠프 감시탑 패드 2곳 (북서/북동 외곽)
   const towerPadSpots = [
-    { id: 'tower-nw', label: '서쪽 감시탑', x: campPos.x - 106, y: campPos.y - 108, col: camp.col, row: camp.row },
-    { id: 'tower-ne', label: '동쪽 감시탑', x: campPos.x + 106, y: campPos.y - 108, col: camp.col, row: camp.row },
+    { id: 'tower-nw', label: '서쪽 감시탑', x: campPos.x - 128, y: campPos.y - 128, col: camp.col, row: camp.row },
+    { id: 'tower-ne', label: '동쪽 감시탑', x: campPos.x + 128, y: campPos.y - 128, col: camp.col, row: camp.row },
   ];
 
   // 황금 나무 위치

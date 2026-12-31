@@ -675,7 +675,7 @@ function mountExplorerField(restoreSim, carryOver = null) {
       soloRadarCd = 12;
       sim.triggerRadarPulse();
       sound.playRadarPing();
-      showToast(`현재 구역 ${sim.getCurrentCoord()} · 붉은 화살표가 적 요새 방향이에요!`, 'good', 2800);
+      showToast(`현재 구역 ${sim.getCurrentCoord()} · 붉은 화살표가 적 성 방향이에요!`, 'good', 2800);
     });
   }
 

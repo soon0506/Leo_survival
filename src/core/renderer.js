@@ -597,21 +597,6 @@ export class GameRenderer {
       ctx.quadraticCurveTo(0, -14 - flick, 4, -2);
       ctx.closePath();
       ctx.fill();
-    } else if (resource === 'iron') {
-      this._roundRect(ctx, x - r, y - r * 0.6, r * 2, r * 1.2, 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#dbe6ee';
-      ctx.fillRect(x - r * 0.5, y - r * 0.2, r, r * 0.35);
-    } else if (resource === 'crystal') {
-      ctx.beginPath();
-      ctx.moveTo(x, y - r);
-      ctx.lineTo(x + r * 0.8, y);
-      ctx.lineTo(x, y + r);
-      ctx.lineTo(x - r * 0.8, y);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
     } else {
       // arch or totem
       ctx.fillStyle = '#8b9aa6';
@@ -920,18 +905,19 @@ export class GameRenderer {
       ctx.strokeStyle = '#e6f5fc';
       ctx.lineWidth = 1.6;
       ctx.strokeRect(-10, -9, 20, 12);
-    } else if (resource === 'iron') {
-      this._roundRect(ctx, x - r, y - r * 0.6, r * 2, r * 1.2, 2);
+    } else if (tr.kind === 'relic') {
+      ctx.fillStyle = '#d9982c';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2;
+      this._roundRect(ctx, -16, -13, 32, 22, 6);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#dbe6ee';
-      ctx.fillRect(x - r * 0.5, y - r * 0.2, r, r * 0.35);
-    } else if (resource === 'crystal') {
+      ctx.fillStyle = '#6cc8e8';
       ctx.beginPath();
-      ctx.moveTo(x, y - r);
-      ctx.lineTo(x + r * 0.8, y);
-      ctx.lineTo(x, y + r);
-      ctx.lineTo(x - r * 0.8, y);
+      ctx.moveTo(0, -8);
+      ctx.lineTo(6, -2);
+      ctx.lineTo(0, 4);
+      ctx.lineTo(-6, -2);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
@@ -1390,21 +1376,6 @@ export class GameRenderer {
       this._roundRect(ctx, -22, 13, 44, 8, 4);
       ctx.fill();
       ctx.stroke();
-    } else if (resource === 'iron') {
-      this._roundRect(ctx, x - r, y - r * 0.6, r * 2, r * 1.2, 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#dbe6ee';
-      ctx.fillRect(x - r * 0.5, y - r * 0.2, r, r * 0.35);
-    } else if (resource === 'crystal') {
-      ctx.beginPath();
-      ctx.moveTo(x, y - r);
-      ctx.lineTo(x + r * 0.8, y);
-      ctx.lineTo(x, y + r);
-      ctx.lineTo(x - r * 0.8, y);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
     } else {
       ctx.fillRect(-20, -20, 14, 7);
       ctx.fillRect(-20, 13, 14, 7);
@@ -1518,21 +1489,6 @@ export class GameRenderer {
 
     if (sim.truck.riding && sim.truck.level > 0) {
       this._drawTruck(ctx, p.x, p.y, sim.truck.angle, sim.truck.level, turbo);
-    } else if (resource === 'iron') {
-      this._roundRect(ctx, x - r, y - r * 0.6, r * 2, r * 1.2, 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#dbe6ee';
-      ctx.fillRect(x - r * 0.5, y - r * 0.2, r, r * 0.35);
-    } else if (resource === 'crystal') {
-      ctx.beginPath();
-      ctx.moveTo(x, y - r);
-      ctx.lineTo(x + r * 0.8, y);
-      ctx.lineTo(x, y + r);
-      ctx.lineTo(x - r * 0.8, y);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
     } else {
       const bob = Math.sin(p.bobPhase) * 2;
       ctx.save();
