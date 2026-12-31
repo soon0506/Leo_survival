@@ -12,7 +12,7 @@ import {
   sectorCenter,
   sectorCoordLabel,
   sectorKey,
-} from './continents.js';
+} from './continents.js?v=2';
 import {
   AXE_LEVELS,
   CONSUMABLES,
@@ -546,11 +546,11 @@ export class GameSimulation {
           });
         });
 
-        // 초반 돌 바위 1개 (장벽 입문을 매끄럽게)
+        // 초반 돌 바위 1개 (장벽 입문을 매끄럽게, 판매대와 겹치지 않게 좌측 상단 배치)
         this.stones.push({
           id: this._uid('stone'),
-          x: campPos.x - 108,
-          y: campPos.y + 42,
+          x: campPos.x - 122,
+          y: campPos.y + 10,
           hp: Math.round(this.cfg.stoneHp * 0.85),
           maxHp: Math.round(this.cfg.stoneHp * 0.85),
           respawnTimer: 0,

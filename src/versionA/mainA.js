@@ -10,8 +10,8 @@ import { MAX_AXE_LEVEL, MAX_TRUCK_LEVEL, TRUCK_LEVELS, getHeroBonuses } from '..
 import { escapeHtml } from '../core/escape.js';
 import { icon } from '../core/icons.js';
 import { generateOpCode, isValidOpCode, normalizeOpCode, verifyRadioBoostCode } from '../core/prng.js';
-import { GameRenderer } from '../core/renderer.js';
-import { GameSimulation } from '../core/simulation.js';
+import { GameRenderer } from '../core/renderer.js?v=2';
+import { GameSimulation } from '../core/simulation.js?v=2';
 import { clearSave, loadGame, saveGame } from '../core/storage.js';
 import { createBagDialog } from '../ui/bagModal.js';
 import { createSaveDialog } from '../ui/saveModal.js';
