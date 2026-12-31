@@ -163,7 +163,7 @@ export function mountCommanderView(root, { state, onStateChange, onOpenSetup, on
             </div>
             <div style="display:flex;gap:6px;align-items:center;">
               <button type="button" class="btn btn-sm btn-ghost" id="cmd-role-btn">역할 변경</button>
-              <button type="button" class="btn btn-sm" id="cmd-hub-btn">허브</button>
+              <button type="button" class="btn btn-sm" id="cmd-hub-btn">메인으로</button>
             </div>
           </header>
 
@@ -194,7 +194,7 @@ export function mountCommanderView(root, { state, onStateChange, onOpenSetup, on
             <div class="cmd-layer-tabs">
               <button type="button" class="btn btn-sm ${layer === 'all' ? 'btn-primary' : ''}" data-layer="all">전체 보기</button>
               <button type="button" class="btn btn-sm ${layer === 'terrain' ? 'btn-primary' : ''}" data-layer="terrain">지형·보물</button>
-              <button type="button" class="btn btn-sm ${layer === 'threats' ? 'btn-primary' : ''}" data-layer="threats">요새·곰 대장</button>
+              <button type="button" class="btn btn-sm ${layer === 'threats' ? 'btn-primary' : ''}" data-layer="threats">적 성·곰 대장</button>
             </div>
             <div class="cmd-grid-board" style="grid-template-columns:repeat(${layout.gridSize}, 1fr);">
               ${cellsHtml}

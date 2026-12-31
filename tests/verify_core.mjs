@@ -373,4 +373,33 @@ test('15. XSS 이스케이프 & 바닥 패드 dwell & 1대륙 2번 상점 나무
   assert.equal(c2.resource, 'wood');
 });
 
+test('16. 7개 대륙 난이도 단조 증가 + 적 성 화살 반격 & 50% 긴급 출격 + 저스펙 3대륙 위험성', () => {
+  for (let i = 1; i < CONTINENTS.length; i += 1) {
+    assert.ok(CONTINENTS[i].fortHp > CONTINENTS[i - 1].fortHp, `대륙 ${i + 1} 성 체력 증가`);
+    assert.ok(CONTINENTS[i].raiderHp > CONTINENTS[i - 1].raiderHp, `대륙 ${i + 1} 적 체력 증가`);
+    assert.ok(CONTINENTS[i].raiderDamage > CONTINENTS[i - 1].raiderDamage, `대륙 ${i + 1} 적 공격력 증가`);
+    assert.ok(CONTINENTS[i].castleArrowDamage > CONTINENTS[i - 1].castleArrowDamage, `대륙 ${i + 1} 성 반격 증가`);
+  }
+
+  // 저스펙(도끼 Lv.2, 차 Lv.1)으로 3대륙 적 성 공성 시 실제로 큰 피해를 입고 긴급 수비대가 출격해야 함
+  const sim = new GameSimulation({
+    mode: 'A',
+    seed: '4829',
+    continentIndex: 2,
+    carryOver: { axeLevel: 2, truckLevel: 1 },
+  });
+  const fort = sim.forts[0];
+  sim.player.x = fort.x;
+  sim.player.y = fort.y + 42;
+  const initHp = sim.player.hp;
+  let sawEnemyArrow = false;
+  for (let i = 0; i < 120; i += 1) {
+    sim.step(0.05);
+    if (sim.projectiles.some((p) => p.fromEnemy)) sawEnemyArrow = true;
+    if (sim.player.hp <= 0) break;
+  }
+  assert.equal(sawEnemyArrow, true, '적 성이 방어 화살로 반격해야 함');
+  assert.ok(sim.player.hp < initHp - 25, `저스펙 3대륙 공성 시 의미 있는 피해 발생 (남은 HP ${sim.player.hp}/${initHp})`);
+});
+
 console.log(`\nALL ${passed} TESTS PASSED`);

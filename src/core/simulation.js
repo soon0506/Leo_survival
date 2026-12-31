@@ -12,7 +12,7 @@ import {
   sectorCenter,
   sectorCoordLabel,
   sectorKey,
-} from './continents.js?v=2';
+} from './continents.js?v=3';
 import {
   AXE_LEVELS,
   CONSUMABLES,
@@ -36,7 +36,7 @@ import {
   houseCostForIndex,
   makeFloorPad,
   totalRemaining,
-} from './entities.js';
+} from './entities.js?v=3';
 import { createRng, randInt } from './prng.js';
 
 function distSq(ax, ay, bx, by) {
@@ -573,7 +573,7 @@ export class GameSimulation {
             hp: Math.round(this.cfg.bearHp * 0.85),
             maxHp: Math.round(this.cfg.bearHp * 0.85),
             boss: false,
-            damage: 6 + this.cfg.difficulty * 2,
+            damage: Math.max(8, Math.round((this.cfg.bearDamage || 10) * 0.85)),
             attackCooldown: 0,
             respawnTimer: 0,
             flash: 0,
@@ -670,7 +670,7 @@ export class GameSimulation {
           hp: this.cfg.bossHp,
           maxHp: this.cfg.bossHp,
           boss: true,
-          damage: 11 + this.cfg.difficulty * 3,
+          damage: Math.round((this.cfg.bearDamage || 10) * 1.55),
           attackCooldown: 0,
           respawnTimer: 0,
           flash: 0,
@@ -690,7 +690,7 @@ export class GameSimulation {
           hp: this.cfg.bearHp,
           maxHp: this.cfg.bearHp,
           boss: false,
-          damage: 7 + this.cfg.difficulty * 2,
+          damage: this.cfg.bearDamage || (7 + this.cfg.difficulty * 2),
           attackCooldown: 0,
           respawnTimer: 0,
           flash: 0,
@@ -720,6 +720,8 @@ export class GameSimulation {
           isCapital,
           destroyed: false,
           flash: 0,
+          rallied: false,
+          arrowCooldown: 1.4,
           spawnTimer: 10 + randInt(rng, 4, 14),
           swordLevel: this.cfg.raiderSwordLevel,
           maxSoldiers: this.cfg.castleMaxSoldiers,
@@ -745,11 +747,10 @@ export class GameSimulation {
           opened: false,
         });
       } else if (treasureSet.has(sec.key)) {
-        const isRelicBox = rng() < 0.45;
         this.treasures.push({
           id: this._uid('treasure'),
-          kind: isRelicBox ? 'relic' : 'supply',
-          label: isRelicBox ? '고대 유물 상자' : '탐험 보급 상자',
+          kind: 'supply',
+          label: '탐험 보급 상자',
           x: center.x,
           y: center.y,
           col: sec.col,
@@ -762,8 +763,9 @@ export class GameSimulation {
 
   _spawnCastleSoldier(fort, patrol = false, rng = Math.random) {
     const swordLv = fort.swordLevel || this.cfg.raiderSwordLevel || 1;
-    const hp = Math.round(this.cfg.raiderHp * (1 + (swordLv - 1) * 0.2));
-    const dmg = Math.round((7 + this.cfg.difficulty * 2) * (1 + (swordLv - 1) * 0.18));
+    const hp = Math.round(this.cfg.raiderHp * (1 + (swordLv - 1) * 0.16));
+    const baseDmg = this.cfg.raiderDamage || (9 + this.cfg.difficulty * 3);
+    const dmg = Math.round(baseDmg * (1 + (swordLv - 1) * 0.15));
     this.raiders.push({
       id: this._uid('raider'),
       homeFortId: fort.id,
@@ -775,7 +777,7 @@ export class GameSimulation {
       maxHp: hp,
       damage: dmg,
       swordLevel: swordLv,
-      speed: 56 + this.cfg.difficulty * 4,
+      speed: 64 + this.cfg.difficulty * 5,
       attackCooldown: 0,
       flash: 0,
       slowTimer: 0,
@@ -1115,11 +1117,11 @@ export class GameSimulation {
       return;
     }
 
-    // 체력 회복 (아군 영토/집 오라/스튜 버프)
+    // 체력 회복 (아군 영토 안에서만 천천히 회복 + 스튜 버프 — 영토 밖에서는 자연 회복 없음!)
     const inTerritory = this.isInPlayerTerritory(p.x, p.y);
-    let healRate = inTerritory ? 10 : 2.2;
+    let healRate = inTerritory ? 5 : 0;
     if (this.buffs.regenTimer > 0) healRate += 14;
-    if (p.hp < p.maxHp) {
+    if (healRate > 0 && p.hp < p.maxHp) {
       p.hp = Math.min(p.maxHp, p.hp + healRate * dt);
     }
 
@@ -1359,6 +1361,15 @@ export class GameSimulation {
         this.screenShake = Math.max(this.screenShake, 2.5);
         this._spawnBurst(f.x, f.y - 16, '#8b423b', 6);
         this._emit('hitStone', { fort: true });
+        // 성 체력이 50% 이하로 떨어지면 긴급 수비병 출격!
+        if (!f.rallied && f.hp > 0 && f.hp <= f.maxHp * 0.5) {
+          f.rallied = true;
+          const rallyCount = f.isCapital ? 2 : 1;
+          for (let k = 0; k < rallyCount; k += 1) {
+            this._spawnCastleSoldier(f, false);
+          }
+          this._spawnText(f.x, f.y - 52, '성 수비대 긴급 출격!', '#c84b3e');
+        }
         if (f.hp <= 0) {
           this._destroyFort(f);
         }
@@ -1440,6 +1451,7 @@ export class GameSimulation {
       }),
     );
 
+    // 대륙별 유물 1개 페이싱: 각 대륙의 적 본성 정복 시 영구 유물 1개 획득!
     if (f.isCapital && this.relics.length < RELICS.length) {
       this.grantRandomRelic(f.x, f.y);
     }
@@ -1464,13 +1476,11 @@ export class GameSimulation {
     this._spawnDrop(b.x, b.y, 'meat', meatAmount);
     this._gainExp(b.boss ? 48 : 12);
     if (b.boss) {
-      this._spawnDrop(b.x, b.y, 'money', 6);
-      if (Math.random() < 0.55) {
-        this.grantRandomRelic(b.x, b.y);
-      } else {
-        this.inventory.fuel = (this.inventory.fuel || 0) + 1;
-        this._spawnText(b.x, b.y - 34, '곰 대장 격파! 터보 연료 +1', '#b3771e');
-      }
+      this._spawnDrop(b.x, b.y, 'money', 8);
+      if (this.continentIndex >= 1) this._spawnDrop(b.x, b.y, 'iron', 3);
+      const rewardItem = Math.random() < 0.5 ? 'fuel' : 'shield';
+      this.inventory[rewardItem] = (this.inventory[rewardItem] || 0) + 1;
+      this._spawnText(b.x, b.y - 34, rewardItem === 'fuel' ? '곰 대장 격파! 터보 연료 +1' : '곰 대장 격파! 보호막 +1', '#b3771e');
       this.screenShake = 6;
     }
     this._spawnBurst(b.x, b.y - 8, '#c84b3e', 8);
@@ -1942,9 +1952,11 @@ export class GameSimulation {
         this.projectiles.splice(i, 1);
         continue;
       }
-      const target = pr.targetKind === 'raider'
-        ? this.raiders.find((r) => r.id === pr.targetId)
-        : this.bears.find((b) => b.id === pr.targetId && b.respawnTimer <= 0);
+      const target = pr.fromEnemy
+        ? (pr.targetKind === 'player' ? this.player : this.guards.find((g) => g.id === pr.targetId))
+        : (pr.targetKind === 'raider'
+          ? this.raiders.find((r) => r.id === pr.targetId)
+          : this.bears.find((b) => b.id === pr.targetId && b.respawnTimer <= 0));
 
       if (target) {
         pr.tx = target.x;
@@ -1954,7 +1966,23 @@ export class GameSimulation {
       const dy = pr.ty - pr.y;
       const d = Math.hypot(dx, dy);
       if (d <= pr.speed * dt + 10) {
-        if (target) {
+        if (pr.fromEnemy) {
+          if (pr.targetKind === 'player') {
+            const p = this.player;
+            const turbo = this.buffs.turboTimer > 0 || this.truck.turboTimer > 0;
+            const truckCfg = TRUCK_LEVELS[this.truck.level] || TRUCK_LEVELS[0];
+            if (!turbo && p.invuln <= 0 && p.respawnTimer <= 0 && distSq(p.x, p.y, pr.x, pr.y) <= 34 * 34) {
+              const dmg = Math.max(2, Math.round(pr.damage * (this.truck.riding ? truckCfg.armor : 1)));
+              this._damagePlayer(dmg);
+            }
+          } else if (target) {
+            target.hp -= pr.damage;
+            target.flash = 1;
+            if (target.hp <= 0) {
+              this.guards = this.guards.filter((g) => g.id !== target.id);
+            }
+          }
+        } else if (target) {
           target.hp -= pr.damage;
           target.flash = 1;
           if (pr.slowSec > 0) target.slowTimer = Math.max(target.slowTimer || 0, pr.slowSec);
@@ -2159,7 +2187,7 @@ export class GameSimulation {
     const truckCfg = TRUCK_LEVELS[this.truck.level] || TRUCK_LEVELS[0];
     const turbo = this.buffs.turboTimer > 0 || this.truck.turboTimer > 0;
 
-    // 살아있는 적 성에서 주기적으로 검병 출격 (리오 아이디어: 성별 상한 + 전체 상한 캡, 적 차량 없음!)
+    // 살아있는 적 성: 주기적 검병 출격 + 공성 시 방어 화살 반격!
     for (const f of this.forts) {
       if (f.flash > 0) f.flash = Math.max(0, f.flash - dt * 6);
       if (f.destroyed) continue;
@@ -2170,6 +2198,46 @@ export class GameSimulation {
         if (ownActive < (f.maxSoldiers || 2) && this.raiders.length < this.cfg.maxActiveRaiders) {
           this._spawnCastleSoldier(f, false);
           this._spawnBurst(f.x, f.y + 34, '#c84b3e', 5);
+        }
+      }
+
+      // 적 성 방어 화살 발사 (플레이어 또는 아군 경비병이 사거리 215px 이내 접근 시 반격!)
+      f.arrowCooldown = Math.max(0, (f.arrowCooldown ?? 1.4) - dt);
+      if (f.arrowCooldown <= 0) {
+        const range = f.isCapital ? 235 : 210;
+        let arrowTarget = null;
+        let arrowKind = null;
+        const dP = Math.hypot(p.x - f.x, p.y - f.y);
+        if (p.respawnTimer <= 0 && dP <= range) {
+          arrowTarget = p;
+          arrowKind = 'player';
+        } else {
+          for (const g of this.guards) {
+            if (Math.hypot(g.x - f.x, g.y - f.y) <= range) {
+              arrowTarget = g;
+              arrowKind = 'guard';
+              break;
+            }
+          }
+        }
+        if (arrowTarget) {
+          f.arrowCooldown = f.isCapital ? 1.55 : 1.9;
+          const arrowDmg = Math.round((this.cfg.castleArrowDamage || 12) * (f.isCapital ? 1.25 : 1));
+          this.projectiles.push({
+            id: this._uid('eproj'),
+            fromEnemy: true,
+            x: f.x,
+            y: f.y - 36,
+            targetId: arrowTarget.id || 'player',
+            targetKind: arrowKind,
+            tx: arrowTarget.x,
+            ty: arrowTarget.y - 10,
+            speed: 255,
+            damage: arrowDmg,
+            slowSec: 0,
+            level: 1,
+            life: 1.4,
+          });
         }
       }
     }

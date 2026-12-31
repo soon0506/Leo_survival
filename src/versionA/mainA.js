@@ -10,11 +10,11 @@ import { MAX_AXE_LEVEL, MAX_TRUCK_LEVEL, TRUCK_LEVELS, getHeroBonuses } from '..
 import { escapeHtml } from '../core/escape.js';
 import { icon } from '../core/icons.js';
 import { generateOpCode, isValidOpCode, normalizeOpCode, verifyRadioBoostCode } from '../core/prng.js';
-import { GameRenderer } from '../core/renderer.js?v=2';
-import { GameSimulation } from '../core/simulation.js?v=2';
-import { clearSave, loadGame, saveGame } from '../core/storage.js';
-import { createBagDialog } from '../ui/bagModal.js';
-import { createSaveDialog } from '../ui/saveModal.js';
+import { GameRenderer } from '../core/renderer.js?v=3';
+import { GameSimulation } from '../core/simulation.js?v=3';
+import { clearSave, loadGame, saveGame } from '../core/storage.js?v=3';
+import { createBagDialog } from '../ui/bagModal.js?v=3';
+import { createSaveDialog } from '../ui/saveModal.js?v=3';
 import { showToast } from '../ui/toast.js';
 import { createWorldMapDialog } from '../ui/worldmap.js';
 import { mountCommanderView } from './commanderView.js';
@@ -310,7 +310,7 @@ function renderSetup() {
       <div class="setup-card">
         <div class="setup-head">
           <h1>${icon('radar', 22)} 화이트아웃 관제실</h1>
-          <a href="./index.html" class="btn btn-sm btn-ghost">허브로</a>
+          <a href="./index.html" class="btn btn-sm btn-ghost">메인으로</a>
         </div>
         <div class="setup-body">
           <p class="setup-note">

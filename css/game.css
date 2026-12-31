@@ -49,26 +49,26 @@ body.game-page {
 .res-bar {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 5px 8px;
+  gap: 3px;
+  padding: 4px 6px;
   border: var(--border);
-  border-radius: var(--r-pill);
+  border-radius: var(--r-md);
   background: rgba(250, 245, 232, 0.96);
   box-shadow: 0 3px 0 rgba(43, 38, 35, 0.22);
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  max-width: 100%;
+  flex-wrap: wrap;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .res-item {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 2px 6px;
+  gap: 2.5px;
+  padding: 2px 5px;
   border-radius: var(--r-pill);
   background: #fffdf8;
   border: 1.5px solid var(--paper-edge);
-  font-size: 0.8rem;
+  font-size: 0.74rem;
   font-weight: 800;
   white-space: nowrap;
 }

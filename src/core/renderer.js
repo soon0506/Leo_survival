@@ -875,13 +875,23 @@ export class GameRenderer {
   _drawProjectiles(ctx) {
     for (const pr of this.sim.projectiles || []) {
       ctx.save();
-      ctx.fillStyle = pr.level >= 3 ? '#6cc8e8' : pr.level === 2 ? '#f1bc66' : '#ffffff';
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.arc(pr.x, pr.y, pr.level >= 3 ? 6 : 4.8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      if (pr.fromEnemy) {
+        ctx.fillStyle = '#d9483b';
+        ctx.strokeStyle = '#fffdf8';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(pr.x, pr.y, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = pr.level >= 3 ? '#6cc8e8' : pr.level === 2 ? '#f1bc66' : '#ffffff';
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(pr.x, pr.y, pr.level >= 3 ? 6 : 4.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
       ctx.restore();
     }
   }

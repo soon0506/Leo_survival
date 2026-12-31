@@ -44,16 +44,16 @@ export const AXE_LEVELS = [
 
 export const TRUCK_LEVELS = [
   { level: 0, name: '없음', damage: 0, speedBonus: 0, visionBonus: 0, armor: 1, cost: null },
-  { level: 1, name: '나무 제설차', damage: 28, speedBonus: 54, visionBonus: 42, armor: 0.74, cost: { money: 18, wood: 10 } },
-  { level: 2, name: '쌍톱날 트럭', damage: 42, speedBonus: 68, visionBonus: 60, armor: 0.62, cost: { money: 38, wood: 14, stone: 6 } },
-  { level: 3, name: '철갑 불도저', damage: 58, speedBonus: 80, visionBonus: 76, armor: 0.52, cost: { money: 66, wood: 18, stone: 10, iron: 5 } },
-  { level: 4, name: '회전톱 장갑차', damage: 78, speedBonus: 92, visionBonus: 92, armor: 0.44, cost: { money: 102, wood: 22, stone: 14, iron: 10 } },
-  { level: 5, name: '빙원 돌파차', damage: 102, speedBonus: 104, visionBonus: 108, armor: 0.37, cost: { money: 148, stone: 18, iron: 16, crystal: 4 } },
-  { level: 6, name: '강철 쇄빙차', damage: 130, speedBonus: 115, visionBonus: 122, armor: 0.32, cost: { money: 200, wood: 28, iron: 22, crystal: 9 } },
-  { level: 7, name: '쌍열 파쇄전차', damage: 164, speedBonus: 125, visionBonus: 136, armor: 0.27, cost: { money: 265, stone: 28, iron: 28, crystal: 15 } },
-  { level: 8, name: '수정 코어 전차', damage: 205, speedBonus: 134, visionBonus: 150, armor: 0.23, cost: { money: 340, stone: 32, iron: 34, crystal: 22 } },
-  { level: 9, name: '극지 타이탄', damage: 255, speedBonus: 144, visionBonus: 165, armor: 0.19, cost: { money: 430, wood: 40, iron: 42, crystal: 30 } },
-  { level: 10, name: '황금 레오 전차', damage: 320, speedBonus: 156, visionBonus: 185, armor: 0.15, cost: { money: 550, stone: 44, iron: 50, crystal: 40 } },
+  { level: 1, name: '나무 제설차', damage: 26, speedBonus: 50, visionBonus: 42, armor: 0.84, cost: { money: 18, wood: 10 } },
+  { level: 2, name: '쌍톱날 트럭', damage: 40, speedBonus: 64, visionBonus: 60, armor: 0.76, cost: { money: 38, wood: 14, stone: 6 } },
+  { level: 3, name: '철갑 불도저', damage: 58, speedBonus: 76, visionBonus: 76, armor: 0.68, cost: { money: 66, wood: 18, stone: 10, iron: 5 } },
+  { level: 4, name: '회전톱 장갑차', damage: 80, speedBonus: 88, visionBonus: 92, armor: 0.6, cost: { money: 102, wood: 22, stone: 14, iron: 10 } },
+  { level: 5, name: '빙원 돌파차', damage: 106, speedBonus: 100, visionBonus: 108, armor: 0.53, cost: { money: 148, stone: 18, iron: 16, crystal: 4 } },
+  { level: 6, name: '강철 쇄빙차', damage: 138, speedBonus: 112, visionBonus: 122, armor: 0.47, cost: { money: 200, wood: 28, iron: 22, crystal: 9 } },
+  { level: 7, name: '쌍열 파쇄전차', damage: 176, speedBonus: 122, visionBonus: 136, armor: 0.42, cost: { money: 265, stone: 28, iron: 28, crystal: 15 } },
+  { level: 8, name: '수정 코어 전차', damage: 222, speedBonus: 132, visionBonus: 150, armor: 0.37, cost: { money: 340, stone: 32, iron: 34, crystal: 22 } },
+  { level: 9, name: '극지 타이탄', damage: 280, speedBonus: 142, visionBonus: 165, armor: 0.33, cost: { money: 430, wood: 40, iron: 42, crystal: 30 } },
+  { level: 10, name: '황금 레오 전차', damage: 355, speedBonus: 154, visionBonus: 185, armor: 0.28, cost: { money: 550, stone: 44, iron: 50, crystal: 40 } },
 ];
 
 export const HOUSE_LEVELS = [
@@ -88,7 +88,7 @@ export const HERO_TITLES = [
 
 export function heroExpForLevel(level) {
   const lv = Math.max(1, Math.min(HERO_MAX_LEVEL, level));
-  return Math.round(55 + (lv - 1) * 35 + Math.pow(lv - 1, 1.55) * 14);
+  return Math.round(115 + (lv - 1) * 78 + Math.pow(lv - 1, 1.85) * 30);
 }
 
 export function getHeroBonuses(level) {
@@ -100,9 +100,9 @@ export function getHeroBonuses(level) {
   return {
     level: lv,
     title,
-    maxHpBonus: (lv - 1) * 12,
-    dmgMul: 1 + (lv - 1) * 0.06,
-    speedBonus: (lv - 1) * 2.5,
+    maxHpBonus: (lv - 1) * 8,
+    dmgMul: 1 + (lv - 1) * 0.045,
+    speedBonus: (lv - 1) * 1.8,
   };
 }
 

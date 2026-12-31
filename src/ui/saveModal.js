@@ -34,11 +34,11 @@ export function createSaveDialog({ version, getState, onImport, onReset, onManua
       <hr class="divider-line">
       <div class="danger-zone">
         <p id="reset-hint">처음부터 새로 시작하고 싶을 때만 누르세요.</p>
-        <button type="button" class="btn btn-berry btn-sm" id="btn-reset-save" aria-describedby="reset-hint">기록 지우기</button>
+        <button type="button" class="btn btn-berry btn-sm" id="btn-reset-save" style="white-space:nowrap;flex-shrink:0;" aria-describedby="reset-hint">기록 지우기</button>
       </div>
     </div>
     <div class="dialog-foot" style="justify-content:space-between;">
-      <button type="button" class="btn btn-sm btn-ghost" id="btn-save-hub">A/B 허브로</button>
+      <button type="button" class="btn btn-sm btn-ghost" id="btn-save-hub">메인으로</button>
       <form method="dialog">
         <button type="submit" class="btn btn-sm" value="close">닫기</button>
       </form>
@@ -67,12 +67,17 @@ export function createSaveDialog({ version, getState, onImport, onReset, onManua
       return;
     }
     const ago = state.savedAt ? formatRelativeTime(state.savedAt) : '방금 전';
-    const res = state.sim?.resources || { money: 0, wood: 0, meat: 0, stone: 0 };
+    const res = state.sim?.resources || { money: 0, wood: 0, meat: 0, stone: 0, iron: 0, crystal: 0 };
     const cleared = Array.isArray(state.clearedContinents) ? state.clearedContinents.length : 0;
+    const heroLv = state.sim?.hero?.level ?? 1;
+    const extraRes = [
+      res.iron > 0 ? `철 ${res.iron}` : '',
+      res.crystal > 0 ? `수정 ${res.crystal}` : '',
+    ].filter(Boolean).join(' · ');
     statusBox.innerHTML = `
       <strong>자동 저장 켜짐</strong> (마지막 저장: ${escapeHtml(ago)})<br>
-      정복한 대륙: <strong>${cleared}/5</strong> · 작업차 Lv.${state.sim?.truck?.level ?? 0} · 도끼 Lv.${state.sim?.player?.axeLevel ?? 1}<br>
-      돈 ${res.money} · 나무 ${res.wood} · 고기 ${res.meat} · 돌 ${res.stone}
+      정복한 대륙: <strong>${cleared}/7</strong> · 영웅 Lv.${heroLv} · 차 Lv.${state.sim?.truck?.level ?? 0} · 도끼 Lv.${state.sim?.player?.axeLevel ?? 1}<br>
+      돈 ${res.money} · 나무 ${res.wood} · 고기 ${res.meat} · 돌 ${res.stone}${extraRes ? ` · ${extraRes}` : ''}
     `;
   }
 
