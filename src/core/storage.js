@@ -12,8 +12,10 @@ const CONTINENT_NAMES = [
   '하얀 첫 설원',
   '얼음 소나무 숲',
   '북극곰 협곡',
+  '수정 동굴 지대',
   '눈보라 요새',
-  '최후의 극지 대륙',
+  '혹한의 강철 평원',
+  '최후의 극지 제국',
 ];
 
 function getStorage() {
@@ -127,8 +129,10 @@ export function getSaveSummary(version) {
   if (!data) return null;
   const cIdx = Math.max(0, Math.min(CONTINENT_NAMES.length - 1, data.continentIndex ?? 0));
   const sim = data.sim || {};
-  const res = sim.resources || { money: 0, wood: 0, meat: 0, stone: 0 };
+  const res = sim.resources || { money: 0, wood: 0, meat: 0, stone: 0, iron: 0, crystal: 0 };
   const clearedCount = Array.isArray(data.clearedContinents) ? data.clearedContinents.length : 0;
+  const forts = Array.isArray(sim.forts) ? sim.forts : [];
+  const destroyedForts = forts.filter((f) => f.destroyed).length;
   return {
     version,
     continentIndex: cIdx,
@@ -137,6 +141,10 @@ export function getSaveSummary(version) {
     totalContinents: CONTINENT_NAMES.length,
     truckLevel: sim.truck?.level ?? 0,
     axeLevel: sim.player?.axeLevel ?? 1,
+    heroLevel: sim.hero?.level ?? 1,
+    relicCount: Array.isArray(sim.relics) ? sim.relics.length : 0,
+    castlesCleared: destroyedForts,
+    castlesTotal: forts.length,
     resources: res,
     savedAt: data.savedAt,
     savedAgo: formatRelativeTime(data.savedAt),

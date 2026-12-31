@@ -80,6 +80,12 @@ export const RADIO_BOOST_SLOTS = [
     desc: '칼 든 아군 병사 2명과 일꾼 1명이 즉시 달려옵니다.',
     targetRole: 'tactical',
   },
+  {
+    id: 'wall_fortify',
+    label: '성벽 긴급 보강',
+    desc: '모든 장벽·병사 체력을 100% 복구하고 15초 보호막을 씌웁니다.',
+    targetRole: 'tactical',
+  },
 ];
 
 /**

@@ -193,6 +193,55 @@ const PATHS = {
   refresh: `
     <path d="M19 12a7 7 0 1 1-2.2-5.1L19 9V4m0 5h-5" fill="none" stroke="#2b2623" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
   `,
+  iron: `
+    <path d="M4.5 16.5 7 9.5h10l2.5 7Z" fill="#7c8f9e" stroke="#2b2623" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M7 9.5 9.2 6.8h5.6L17 9.5Z" fill="#a8bbc9" stroke="#2b2623" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M8.5 13h7" stroke="#dbe6ee" stroke-width="1.5" stroke-linecap="round"/>
+  `,
+  crystal: `
+    <path d="M12 3.2 18.2 9.5 15.8 20.4H8.2L5.8 9.5Z" fill="#6cc8e8" stroke="#2b2623" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M12 3.2v17.2M5.8 9.5h12.4" fill="none" stroke="#d9f4ff" stroke-width="1.4"/>
+  `,
+  wall: `
+    <path d="M4 19V7h3.2v2.4h3.2V7h3.2v2.4h3.2V7H20v12Z" fill="#9c6639" stroke="#2b2623" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M4 13.5h16M9.5 13.5V19M14.5 13.5V19" stroke="#2b2623" stroke-width="1.4"/>
+  `,
+  tower: `
+    <path d="M7.5 19.5 9 9.5h6l1.5 10Z" fill="#b7c2ca" stroke="#2b2623" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M6.5 9.5V5.5h2.5v2h2v-2h2v2h2v-2h2.5v4Z" fill="#3a86a8" stroke="#2b2623" stroke-width="1.8" stroke-linejoin="round"/>
+    <rect x="10.7" y="13" width="2.6" height="4" rx="1" fill="#2b2623"/>
+  `,
+  bag: `
+    <path d="M9 7V5.6a3 3 0 0 1 6 0V7" fill="none" stroke="#2b2623" stroke-width="1.8" stroke-linecap="round"/>
+    <rect x="5" y="7" width="14" height="13" rx="3" fill="#bc8250" stroke="#2b2623" stroke-width="1.8"/>
+    <path d="M5 11.5h14" stroke="#2b2623" stroke-width="1.6"/>
+    <rect x="10.2" y="10.5" width="3.6" height="3.2" rx="0.8" fill="#e09f3e" stroke="#2b2623" stroke-width="1.4"/>
+  `,
+  shield: `
+    <path d="M12 3.8 19 6.6v5.2c0 4.4-2.8 7.5-7 8.8-4.2-1.3-7-4.4-7-8.8V6.6Z" fill="#3a86a8" stroke="#2b2623" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M12 7v9.5M8.5 11h7" stroke="#faf5e8" stroke-width="1.8" stroke-linecap="round"/>
+  `,
+  bomb: `
+    <circle cx="11" cy="14" r="6.2" fill="#3a3633" stroke="#2b2623" stroke-width="1.8"/>
+    <path d="M14.8 9.2 17.5 6.4" stroke="#9c6639" stroke-width="2" stroke-linecap="round"/>
+    <path d="M18 4.2 19.6 6.2 17.4 7.2Z" fill="#e0633e" stroke="#2b2623" stroke-width="1.2"/>
+    <circle cx="9" cy="12" r="1.4" fill="#7c8791"/>
+  `,
+  stew: `
+    <path d="M5 11h14v2a7 7 0 0 1-14 0Z" fill="#c84b3e" stroke="#2b2623" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M4 11h16" stroke="#2b2623" stroke-width="2" stroke-linecap="round"/>
+    <path d="M9 7.8c0-1 .8-1.4.8-2.3M12 7.8c0-1 .8-1.4.8-2.3M15 7.8c0-1 .8-1.4.8-2.3" fill="none" stroke="#b3771e" stroke-width="1.6" stroke-linecap="round"/>
+  `,
+  wrench: `
+    <path d="M14.6 5.4a4.2 4.2 0 0 0-4.9 5.9L5.2 15.8a1.8 1.8 0 0 0 2.6 2.6l4.5-4.5a4.2 4.2 0 0 0 5.9-4.9l-2.4 2.4-2.4-2.4Z" fill="#b7c2ca" stroke="#2b2623" stroke-width="1.8" stroke-linejoin="round"/>
+  `,
+  star: `
+    <path d="M12 3.6 14.6 9l6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6-4.4-4.2 6-.8Z" fill="#f1bc66" stroke="#2b2623" stroke-width="1.7" stroke-linejoin="round"/>
+  `,
+  relic: `
+    <circle cx="12" cy="12" r="7.6" fill="#f1bc66" stroke="#2b2623" stroke-width="1.8"/>
+    <path d="M12 6.8 14.4 12 12 17.2 9.6 12Z" fill="#3a86a8" stroke="#2b2623" stroke-width="1.5" stroke-linejoin="round"/>
+  `,
 };
 
 export function icon(name, size = 20, className = '') {

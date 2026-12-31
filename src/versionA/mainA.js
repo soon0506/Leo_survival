@@ -6,13 +6,14 @@
 
 import { sound } from '../core/audio.js';
 import { getContinent } from '../core/continents.js';
-import { TRUCK_LEVELS } from '../core/entities.js';
+import { MAX_AXE_LEVEL, MAX_TRUCK_LEVEL, TRUCK_LEVELS, getHeroBonuses } from '../core/entities.js';
 import { escapeHtml } from '../core/escape.js';
 import { icon } from '../core/icons.js';
 import { generateOpCode, isValidOpCode, normalizeOpCode, verifyRadioBoostCode } from '../core/prng.js';
 import { GameRenderer } from '../core/renderer.js';
 import { GameSimulation } from '../core/simulation.js';
 import { clearSave, loadGame, saveGame } from '../core/storage.js';
+import { createBagDialog } from '../ui/bagModal.js';
 import { createSaveDialog } from '../ui/saveModal.js';
 import { showToast } from '../ui/toast.js';
 import { createWorldMapDialog } from '../ui/worldmap.js';
@@ -37,6 +38,7 @@ let soloRadarCd = 0;
 let radioDialog = null;
 let worldMapDialog = null;
 let saveDialog = null;
+let bagDialog = null;
 
 function createFreshState({ playerCount = 2, opCode = generateOpCode(), role = 'explorer' } = {}) {
   const code = normalizeOpCode(opCode);
@@ -151,6 +153,36 @@ function initSharedDialogs() {
   }
   if (!radioDialog) {
     radioDialog = createRadioDialog();
+  }
+  if (!bagDialog) {
+    bagDialog = createBagDialog({
+      getSim: () => sim,
+      onCraftItem: (id) => {
+        if (!sim) return;
+        const res = sim.craftItem(id);
+        if (res.ok) {
+          sound.playBuild();
+          persistNow();
+          showToast(`${res.item.name}을(를) 제작했어요!`, 'good');
+        } else {
+          sound.playError();
+          showToast(res.message, 'warn');
+        }
+      },
+      onUseItem: (id) => {
+        if (!sim) return;
+        const res = sim.useItem(id);
+        if (res.ok) {
+          sound.playBoost();
+          persistNow();
+          showToast(`${res.item.name} 발동!`, 'good');
+        } else {
+          sound.playError();
+          showToast(res.message, 'warn');
+        }
+      },
+      onOpenChange: (open) => setPaused('bag', open),
+    });
   }
 }
 
@@ -377,15 +409,20 @@ function enterRoleView(restoreSim = true) {
 }
 
 function startContinent(continentIndex, carryResources = true) {
-  // 대륙 이동·재도전 시 보유 자원과 장비를 그대로 유지 (손실 페널티 제거)
+  // 대륙 이동·재도전 시 보유 자원·장비·영웅 레벨·유물·가방 아이템 모두 유지
   const prevCarry = carryResources && sim
     ? {
         axeLevel: Math.max(1, sim.player.axeLevel),
         truckLevel: sim.truck.level,
-        money: Math.max(12, sim.resources.money),
-        wood: Math.max(6, sim.resources.wood),
+        hero: { ...sim.hero },
+        relics: sim.relics.slice(),
+        inventory: { ...sim.inventory },
+        money: Math.max(14, sim.resources.money),
+        wood: Math.max(8, sim.resources.wood),
         meat: sim.resources.meat,
         stone: sim.resources.stone,
+        iron: sim.resources.iron,
+        crystal: sim.resources.crystal,
       }
     : null;
   appState.continentIndex = continentIndex;
@@ -398,7 +435,8 @@ function startContinent(continentIndex, carryResources = true) {
   soloRadarCd = 0;
   mountExplorerField(false, prevCarry);
   persistNow();
-  showToast(`${getContinent(continentIndex).name}에 도착했어요!`, 'good');
+  const c = getContinent(continentIndex);
+  showToast(`${c.name} 도착! 적 성 ${c.castleCount}기를 모두 부수면 대륙 정복!`, 'good', 3400);
 }
 
 function mountExplorerField(restoreSim, carryOver = null) {
@@ -415,10 +453,12 @@ function mountExplorerField(restoreSim, carryOver = null) {
       <header class="hud-top">
         <div class="hud-row">
           <div class="res-bar" aria-label="자원 현황">
-            <span class="res-item tabular">${icon('money', 15)} <span id="res-money">0</span></span>
-            <span class="res-item tabular">${icon('wood', 15)} <span id="res-wood">0</span></span>
-            <span class="res-item tabular">${icon('meat', 15)} <span id="res-meat">0</span></span>
-            <span class="res-item tabular">${icon('stone', 15)} <span id="res-stone">0</span></span>
+            <span class="res-item tabular">${icon('money', 14)} <span id="res-money">0</span></span>
+            <span class="res-item tabular">${icon('wood', 14)} <span id="res-wood">0</span></span>
+            <span class="res-item tabular">${icon('meat', 14)} <span id="res-meat">0</span></span>
+            <span class="res-item tabular">${icon('stone', 14)} <span id="res-stone">0</span></span>
+            <span class="res-item tabular" id="res-iron-wrap" hidden>${icon('iron', 14)} <span id="res-iron">0</span></span>
+            <span class="res-item tabular" id="res-crystal-wrap" hidden>${icon('crystal', 14)} <span id="res-crystal">0</span></span>
           </div>
           <div class="hud-tools">
             <button type="button" class="hud-btn" id="btn-map" aria-label="세계 지도">${icon('map', 17)}</button>
@@ -430,8 +470,8 @@ function mountExplorerField(restoreSim, carryOver = null) {
           <div class="status-pills">
             <span class="hud-pill">${cfg.shortName}</span>
             <span class="hud-pill pill-spruce tabular">코드 ${appState.opCode}</span>
-            <span class="hud-pill tabular" id="pill-forts">요새 3</span>
-            <span class="hud-pill pill-alert tabular" id="pill-raid" hidden>습격</span>
+            <button type="button" class="hud-pill objective-pill tabular" id="pill-forts" title="현재 대륙 목표 보기">${icon('fort', 13)} 목표: 적 성 ${cfg.castleCount}기 파괴</button>
+            <span class="hud-pill pill-alert tabular" id="pill-raid" hidden>출격</span>
             <span class="hud-pill pill-boost tabular" id="pill-buff" hidden>버프</span>
           </div>
           <button type="button" class="hud-pill" id="btn-back-setup">역할</button>
@@ -439,14 +479,16 @@ function mountExplorerField(restoreSim, carryOver = null) {
       </header>
 
       <div class="hud-bottom-left">
-        <div class="mini-card" id="field-hint-card">
+        <button type="button" class="mini-card mini-card-btn" id="field-hint-card">
+          <div id="field-hero-line">${icon('star', 13)} Lv.1 견습 탐험가</div>
           <div id="field-status-line">도끼 Lv.1</div>
           <div class="muted" id="field-landmark-line">화면을 끌어 이동해요</div>
-        </div>
+        </button>
       </div>
 
       <div class="hud-bottom-right">
         <button type="button" class="action-btn is-amber" id="btn-truck" hidden>${icon('truck', 18)} <span>차 타기</span></button>
+        <button type="button" class="action-btn" id="btn-bag">${icon('bag', 18)} <span id="bag-label">가방</span></button>
         ${isSolo
           ? `<button type="button" class="action-btn is-glacier" id="btn-radar">${icon('radar', 18)} <span id="radar-label">레이더</span></button>`
           : `<button type="button" class="action-btn is-primary" id="btn-radio">${icon('radio', 18)} 무전 수신</button>`
@@ -470,7 +512,7 @@ function mountExplorerField(restoreSim, carryOver = null) {
     appState.sim = sim.serialize();
   }
 
-  renderer = new GameRenderer(canvas, sim);
+  renderer = new GameRenderer(canvas, sim, { alwaysShowCompass: isSolo });
   soloRadarCd = Math.max(0, Number(appState.soloRadarCd) || 0);
 
   // 리사이즈 및 모바일 주소창/회전 대응
@@ -606,6 +648,18 @@ function mountExplorerField(restoreSim, carryOver = null) {
     if (riding) sound.playEngineStart();
     updateHud();
   });
+  root.querySelector('#btn-bag').addEventListener('click', () => {
+    sound.unlock();
+    bagDialog.open('items');
+  });
+  root.querySelector('#pill-forts').addEventListener('click', () => {
+    sound.unlock();
+    bagDialog.open('hero');
+  });
+  root.querySelector('#field-hint-card').addEventListener('click', () => {
+    sound.unlock();
+    bagDialog.open('hero');
+  });
   const radioBtn = root.querySelector('#btn-radio');
   if (radioBtn) {
     radioBtn.addEventListener('click', () => {
@@ -640,13 +694,29 @@ function mountExplorerField(restoreSim, carryOver = null) {
       case 'sell': sound.playCash(); break;
       case 'raid':
         sound.playAlert();
-        showToast('적들이 캠프로 다가와요! 관제실에 방향을 물어보세요.', 'warn', 3200);
+        showToast(`${payload.fromCoord || '북쪽'} 적 성에서 병사들이 걸어와요!`, 'warn', 3200);
+        break;
+      case 'levelUp':
+        sound.playBoost();
+        persistNow();
+        showToast(`영웅 레벨 업! Lv.${payload.level} (${payload.title})`, 'good', 3200);
+        break;
+      case 'relicFound':
+        sound.playVictory();
+        persistNow();
+        showToast(`영구 유물 획득: ${payload.relic.name}!`, 'good', 3600);
         break;
       case 'blueprintFound':
       case 'treasureFound':
+        sound.playBoost();
+        persistNow();
+        break;
       case 'fortDestroyed':
         sound.playBoost();
         persistNow();
+        if (payload.remaining > 0) {
+          showToast(`적 성 정복! 영토가 확장됐어요! (남은 성 ${payload.remaining}기)`, 'good', 3400);
+        }
         break;
       case 'conquered': {
         sound.playVictory();
@@ -672,12 +742,18 @@ function mountExplorerField(restoreSim, carryOver = null) {
     wood: root.querySelector('#res-wood'),
     meat: root.querySelector('#res-meat'),
     stone: root.querySelector('#res-stone'),
+    iron: root.querySelector('#res-iron'),
+    ironWrap: root.querySelector('#res-iron-wrap'),
+    crystal: root.querySelector('#res-crystal'),
+    crystalWrap: root.querySelector('#res-crystal-wrap'),
     forts: root.querySelector('#pill-forts'),
     raid: root.querySelector('#pill-raid'),
     buff: root.querySelector('#pill-buff'),
     truckBtn: root.querySelector('#btn-truck'),
+    bagLabel: root.querySelector('#bag-label'),
     radarBtn: root.querySelector('#btn-radar'),
     radarLabel: root.querySelector('#radar-label'),
+    heroLine: root.querySelector('#field-hero-line'),
     statusLine: root.querySelector('#field-status-line'),
     landmarkLine: root.querySelector('#field-landmark-line'),
   };
@@ -688,14 +764,31 @@ function mountExplorerField(restoreSim, carryOver = null) {
     els.wood.textContent = String(sim.resources.wood);
     els.meat.textContent = String(sim.resources.meat);
     els.stone.textContent = String(sim.resources.stone);
-    els.forts.textContent = `요새 ${sim.getRemainingForts()}/3`;
+
+    const showIron = appState.continentIndex >= 1 || sim.resources.iron > 0;
+    els.ironWrap.hidden = !showIron;
+    if (showIron) els.iron.textContent = String(sim.resources.iron);
+
+    const showCrystal = appState.continentIndex >= 3 || sim.resources.crystal > 0;
+    els.crystalWrap.hidden = !showCrystal;
+    if (showCrystal) els.crystal.textContent = String(sim.resources.crystal);
+
+    const remForts = sim.getRemainingForts();
+    const totForts = sim.getTotalForts();
+    if (remForts === 0) {
+      els.forts.textContent = '정복 완료! 지도 열기';
+      els.forts.classList.add('is-done');
+    } else {
+      els.forts.textContent = `목표: 적 성 ${remForts}/${totForts}`;
+      els.forts.classList.remove('is-done');
+    }
 
     if (sim.raiders.some((r) => !r.patrol)) {
       els.raid.hidden = false;
-      els.raid.textContent = '적 습격 중';
+      els.raid.textContent = '적 진군 중';
     } else if (sim.raidTimer <= 12 && !sim.conquered) {
       els.raid.hidden = false;
-      els.raid.textContent = `습격 ${Math.ceil(sim.raidTimer)}초`;
+      els.raid.textContent = `출격 ${Math.ceil(sim.raidTimer)}초`;
     } else {
       els.raid.hidden = true;
     }
@@ -703,6 +796,9 @@ function mountExplorerField(restoreSim, carryOver = null) {
     if (sim.buffs.turboTimer > 0) {
       els.buff.hidden = false;
       els.buff.textContent = `터보 ${Math.ceil(sim.buffs.turboTimer)}초`;
+    } else if (sim.buffs.shieldTimer > 0) {
+      els.buff.hidden = false;
+      els.buff.textContent = `보호막 ${Math.ceil(sim.buffs.shieldTimer)}초`;
     } else if (sim.buffs.clearSkyTimer > 0) {
       els.buff.hidden = false;
       els.buff.textContent = `맑음 ${Math.ceil(sim.buffs.clearSkyTimer)}초`;
@@ -718,14 +814,22 @@ function mountExplorerField(restoreSim, carryOver = null) {
       els.truckBtn.hidden = true;
     }
 
+    const totalItems = Object.values(sim.inventory || {}).reduce((a, b) => a + b, 0);
+    if (els.bagLabel) {
+      els.bagLabel.textContent = totalItems > 0 ? `가방 (${totalItems})` : '가방';
+    }
+
     if (els.radarBtn && els.radarLabel) {
       els.radarBtn.disabled = soloRadarCd > 0;
       els.radarLabel.textContent = soloRadarCd > 0 ? `레이더 ${Math.ceil(soloRadarCd)}초` : '레이더';
     }
 
-    const truckText = sim.truck.level > 0 ? ` · ${TRUCK_LEVELS[sim.truck.level].name}` : '';
-    els.statusLine.textContent = `도끼 Lv.${sim.player.axeLevel}${truckText}`;
-    // 멀티 모드에서는 좌표를 숨겨 말로 소통하게 유도, 1인 모드는 좌표 표시!
+    const heroBonus = getHeroBonuses(sim.hero.level);
+    if (els.heroLine) {
+      els.heroLine.textContent = `Lv.${sim.hero.level} ${heroBonus.title} · 유물 ${sim.relics.length}`;
+    }
+    const truckText = sim.truck.level > 0 ? ` · 차 Lv.${sim.truck.level}` : '';
+    els.statusLine.textContent = `도끼 Lv.${sim.player.axeLevel}/${MAX_AXE_LEVEL}${truckText}`;
     const lmHint = sim.getNearestLandmarkHint();
     els.landmarkLine.textContent = isSolo
       ? `구역 ${sim.getCurrentCoord()} · ${lmHint || '캠프 주변'}`

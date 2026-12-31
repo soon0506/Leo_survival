@@ -46,7 +46,7 @@ export function createWorldMapDialog({ onSelectContinent, onOpenChange } = {}) {
           ${icon('crown', 34)}
           <div>
             <strong>지구 전체를 정복했어요!</strong>
-            <span>5개 대륙의 적 요새를 모두 무너뜨렸습니다. 원하는 대륙으로 다시 탐험을 떠나도 좋아요.</span>
+            <span>7개 대륙의 적 성을 모두 무너뜨렸습니다. 원하는 대륙으로 다시 탐험을 떠나도 좋아요.</span>
           </div>
         </div>
       `;
@@ -67,7 +67,7 @@ export function createWorldMapDialog({ onSelectContinent, onOpenChange } = {}) {
       const isCurrent = c.index === currentIndex;
       const isUnlocked = c.index <= maxUnlocked || isCleared;
       const cls = isCleared ? 'is-cleared' : isCurrent ? 'is-current' : isUnlocked ? '' : 'is-locked';
-      const stars = '★'.repeat(c.difficulty) + '☆'.repeat(5 - c.difficulty);
+      const stars = '★'.repeat(c.difficulty) + '☆'.repeat(Math.max(0, 7 - c.difficulty));
 
       let actionBtn = '';
       if (isCurrent && !justConquered) {
@@ -86,7 +86,7 @@ export function createWorldMapDialog({ onSelectContinent, onOpenChange } = {}) {
           <div>
             <p class="continent-title">${c.name}</p>
             <p class="continent-desc">${c.desc}</p>
-            <div class="continent-stars">난이도 ${stars} · ${c.gridSize}×${c.gridSize} 설원</div>
+            <div class="continent-stars">난이도 ${stars} · 적 성 ${c.castleCount}기 · ${c.gridSize}×${c.gridSize}</div>
           </div>
           <div>${actionBtn}</div>
         </div>

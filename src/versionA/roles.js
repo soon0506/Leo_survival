@@ -55,7 +55,9 @@ export function getRadioSlotsForRole(roleId, playerCount) {
   }
   if (playerCount === 3) {
     if (roleId === 'commander') {
-      return RADIO_BOOST_SLOTS.filter((s) => s.id === 'clear_sky' || s.id === 'guard_reinforce');
+      return RADIO_BOOST_SLOTS.filter(
+        (s) => s.id === 'clear_sky' || s.id === 'guard_reinforce' || s.id === 'wall_fortify',
+      );
     }
     if (roleId === 'logistics') {
       return RADIO_BOOST_SLOTS.filter((s) => s.id === 'supply_drop' || s.id === 'turbo_truck');
@@ -67,7 +69,7 @@ export function getRadioSlotsForRole(roleId, playerCount) {
     return RADIO_BOOST_SLOTS.filter((s) => s.id === 'clear_sky');
   }
   if (roleId === 'tactical') {
-    return RADIO_BOOST_SLOTS.filter((s) => s.id === 'guard_reinforce');
+    return RADIO_BOOST_SLOTS.filter((s) => s.id === 'guard_reinforce' || s.id === 'wall_fortify');
   }
   if (roleId === 'logistics') {
     return RADIO_BOOST_SLOTS.filter((s) => s.id === 'supply_drop' || s.id === 'turbo_truck');

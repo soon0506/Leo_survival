@@ -81,7 +81,7 @@ export function mountCommanderView(root, { state, onStateChange, onOpenSetup, on
       } else if (sec.kind === 'fort' && showThreats) {
         cls += ' is-fort';
         badge = icon('fort', 18);
-        subLabel = '적 요새';
+        subLabel = '적 성';
       } else if (sec.kind === 'bear' && showThreats) {
         cls += ' is-bear';
         badge = icon('bear', 17);
@@ -178,7 +178,7 @@ export function mountCommanderView(root, { state, onStateChange, onOpenSetup, on
 
             <div class="cmd-raid-box">
               <div>
-                <div style="font-size:0.76rem;font-weight:800;color:var(--berry-dark);" id="cmd-raid-origin">다음 적 습격 (${nextOrigin ? `${nextOrigin.coord} 요새 방향` : '북쪽'})</div>
+                <div style="font-size:0.76rem;font-weight:800;color:var(--berry-dark);" id="cmd-raid-origin">다음 적 출격 (${nextOrigin ? `${nextOrigin.coord} 적 성 방향` : '북쪽'})</div>
                 <div class="cmd-raid-timer tabular" id="cmd-raid-text">${formatTime(remainingRaid)}</div>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -328,7 +328,7 @@ export function mountCommanderView(root, { state, onStateChange, onOpenSetup, on
       const txt = root.querySelector('#cmd-raid-text');
       const originEl = root.querySelector('#cmd-raid-origin');
       if (txt) txt.textContent = formatTime(remain);
-      if (originEl) originEl.textContent = `다음 적 습격 (${nextOrigin ? `${nextOrigin.coord} 요새 방향` : '북쪽'})`;
+      if (originEl) originEl.textContent = `다음 적 출격 (${nextOrigin ? `${nextOrigin.coord} 적 성 방향` : '북쪽'})`;
       if (Math.round(remain) === 10) {
         sound.playAlert();
         showToast('10초 뒤 적 습격! 탐험가에게 알려 주세요!', 'warn', 3200);

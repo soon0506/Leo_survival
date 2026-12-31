@@ -21,6 +21,8 @@ export class GameRenderer {
     this.dpr = 1;
     this.joystick = null;
     this.snowflakes = [];
+    this.fogCanvas = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+    this.fogCtx = this.fogCanvas ? this.fogCanvas.getContext('2d') : null;
     this._initSnow();
     this.resize();
   }
@@ -63,6 +65,10 @@ export class GameRenderer {
     this.canvas.width = Math.round(this.width * this.dpr);
     this.canvas.height = Math.round(this.height * this.dpr);
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    if (this.fogCanvas) {
+      this.fogCanvas.width = Math.max(200, Math.round(this.width));
+      this.fogCanvas.height = Math.max(200, Math.round(this.height));
+    }
   }
 
   render(dt = 0.016) {
@@ -85,8 +91,9 @@ export class GameRenderer {
     ctx.save();
     ctx.translate(offsetX, offsetY);
 
-    // 1. 월드 바닥 및 언덕, 길
+    // 1. 월드 바닥 및 언덕, 영토 경계, 길
     this._drawGround(ctx);
+    this._drawTerritoryZones(ctx);
 
     // 2. 바닥 점선 패드 & 판매대 구역
     this._drawStallBases(ctx);
@@ -96,27 +103,36 @@ export class GameRenderer {
     const drawList = [];
 
     for (const lm of sim.layout.landmarks) {
-      if (sim.mode === 'B' && !sim.isSectorOpen(lm.col, lm.row)) continue;
       drawList.push({ y: lm.y, fn: () => this._drawLandmark(ctx, lm) });
     }
     for (const t of sim.trees) {
       if (t.respawnTimer > 0) continue;
-      if (sim.mode === 'B' && !sim.isSectorOpen(t.col, t.row)) continue;
       drawList.push({ y: t.y, fn: () => this._drawTree(ctx, t) });
     }
     for (const s of sim.stones) {
       if (s.respawnTimer > 0) continue;
-      if (sim.mode === 'B' && !sim.isSectorOpen(s.col, s.row)) continue;
       drawList.push({ y: s.y, fn: () => this._drawStone(ctx, s) });
+    }
+    for (const ir of sim.ironNodes || []) {
+      if (ir.respawnTimer > 0) continue;
+      drawList.push({ y: ir.y, fn: () => this._drawIronNode(ctx, ir) });
+    }
+    for (const cr of sim.crystalNodes || []) {
+      if (cr.respawnTimer > 0) continue;
+      drawList.push({ y: cr.y, fn: () => this._drawCrystalNode(ctx, cr) });
     }
     for (const tr of sim.treasures) {
       if (tr.opened) continue;
-      if (sim.mode === 'B' && !sim.isSectorOpen(tr.col, tr.row)) continue;
       drawList.push({ y: tr.y, fn: () => this._drawTreasure(ctx, tr) });
     }
     for (const f of sim.forts) {
-      if (sim.mode === 'B' && !sim.isSectorOpen(f.col, f.row)) continue;
       drawList.push({ y: f.y, fn: () => this._drawFort(ctx, f) });
+    }
+    for (const w of sim.walls || []) {
+      drawList.push({ y: w.y, fn: () => this._drawWall(ctx, w) });
+    }
+    for (const tw of sim.towers || []) {
+      drawList.push({ y: tw.y, fn: () => this._drawTower(ctx, tw) });
     }
     for (const h of sim.houses) {
       drawList.push({ y: h.y, fn: () => this._drawHouse(ctx, h) });
@@ -133,7 +149,6 @@ export class GameRenderer {
     }
     for (const b of sim.bears) {
       if (b.respawnTimer > 0) continue;
-      if (sim.mode === 'B' && !sim.isSectorOpen(b.col, b.row)) continue;
       drawList.push({ y: b.y, fn: () => this._drawBear(ctx, b) });
     }
     for (const w of sim.workers) {
@@ -143,7 +158,6 @@ export class GameRenderer {
       drawList.push({ y: g.y, fn: () => this._drawGuard(ctx, g) });
     }
     for (const r of sim.raiders) {
-      if (r.patrol && sim.mode === 'B' && !sim.isSectorOpen(r.col, r.row)) continue;
       drawList.push({ y: r.y, fn: () => this._drawRaider(ctx, r) });
     }
 
@@ -158,27 +172,25 @@ export class GameRenderer {
     drawList.sort((a, b) => a.y - b.y);
     for (const item of drawList) item.fn();
 
-    // 4. B버전 미개방 섹터 눈벽 & 단서 스탬프
-    if (sim.mode === 'B') {
-      this._drawSectorFogB(ctx);
-    }
-
-    // 5. 포물선 이동 자원 / 파티클 / 플로팅 텍스트
+    // 4. 감시탑 발사체 / 포물선 이동 자원 / 파티클 / 플로팅 텍스트
+    this._drawProjectiles(ctx);
     this._drawFlyingItems(ctx);
     this._drawParticles(ctx);
     this._drawFloatingTexts(ctx);
 
-    // A버전 레이더 펄스 (1인 모드 등)
+    ctx.restore();
+
+    // 5. 화이트아웃 시야 마스크 (본부 + 정복한 적 성 영토는 안개 영구 개방!)
+    this._drawWhiteoutMask(ctx, offsetX, offsetY);
+
+    // 6. 적 성 방향 나침반 / 레이더 펄스 (안개 위에 선명하게 표시)
+    ctx.save();
+    ctx.translate(offsetX, offsetY);
+    this._drawCastleCompass(ctx);
     if (sim.buffs.radarTimer > 0) {
       this._drawRadarIndicators(ctx);
     }
-
     ctx.restore();
-
-    // 6. A버전 화이트아웃 시야 마스크
-    if (sim.mode === 'A') {
-      this._drawWhiteoutMask(ctx, offsetX, offsetY);
-    }
 
     // 7. 화면 눈발
     this._drawSnow(ctx, dt);
@@ -373,21 +385,106 @@ export class GameRenderer {
     }
   }
 
+  _drawTerritoryZones(ctx) {
+    const zones = this.sim.territoryZones || [];
+    ctx.save();
+    for (const z of zones) {
+      // 따뜻한 아군 영토 바닥 틴트
+      const g = ctx.createRadialGradient(z.x, z.y, z.radius * 0.2, z.x, z.y, z.radius);
+      g.addColorStop(0, 'rgba(47, 122, 120, 0.08)');
+      g.addColorStop(1, 'rgba(47, 122, 120, 0.01)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 점선 영토 경계선
+      ctx.strokeStyle = 'rgba(47, 122, 120, 0.42)';
+      ctx.lineWidth = 2.4;
+      ctx.setLineDash([12, 8]);
+      ctx.beginPath();
+      ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.restore();
+  }
+
   _drawWhiteoutMask(ctx, offsetX, offsetY) {
     const sim = this.sim;
     if (sim.buffs.clearSkyTimer > 0) return;
     const truckCfg = TRUCK_LEVELS[sim.truck.level] || TRUCK_LEVELS[0];
-    const r = sim.cfg.fogRadius + (sim.truck.riding ? truckCfg.visionBonus : 0) + (sim.buffs.radarTimer > 0 ? 110 : 0);
-    const px = sim.player.x + offsetX;
-    const py = sim.player.y + offsetY;
+    const compassBonus = sim.hasRelic?.('explorer_compass') ? 55 : 0;
+    const r = sim.cfg.fogRadius
+      + (sim.truck.riding ? truckCfg.visionBonus : 0)
+      + compassBonus
+      + (sim.buffs.radarTimer > 0 ? 115 : 0);
+
+    const fctx = this.fogCtx;
+    if (!fctx || !this.fogCanvas) return;
+
+    fctx.save();
+    fctx.globalCompositeOperation = 'source-over';
+    fctx.clearRect(0, 0, this.fogCanvas.width, this.fogCanvas.height);
+    fctx.fillStyle = 'rgba(220, 233, 244, 0.94)';
+    fctx.fillRect(0, 0, this.fogCanvas.width, this.fogCanvas.height);
+
+    // 플레이어 시야 + 모든 아군 영토(본부 + 정복한 적 성) 구멍 뚫기!
+    fctx.globalCompositeOperation = 'destination-out';
+
+    const punch = (wx, wy, rad) => {
+      const sx = wx + offsetX;
+      const sy = wy + offsetY;
+      if (sx + rad < -40 || sy + rad < -40 || sx - rad > this.width + 40 || sy - rad > this.height + 40) return;
+      const grad = fctx.createRadialGradient(sx, sy, rad * 0.45, sx, sy, rad);
+      grad.addColorStop(0, 'rgba(0,0,0,1)');
+      grad.addColorStop(0.75, 'rgba(0,0,0,0.82)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      fctx.fillStyle = grad;
+      fctx.beginPath();
+      fctx.arc(sx, sy, rad, 0, Math.PI * 2);
+      fctx.fill();
+    };
+
+    punch(sim.player.x, sim.player.y, r);
+    for (const z of sim.territoryZones || []) {
+      punch(z.x, z.y, z.radius + 36);
+    }
+    fctx.restore();
 
     ctx.save();
-    const grad = ctx.createRadialGradient(px, py, r * 0.45, px, py, r);
-    grad.addColorStop(0, 'rgba(235, 243, 249, 0)');
-    grad.addColorStop(0.68, 'rgba(229, 239, 247, 0.55)');
-    grad.addColorStop(1, 'rgba(221, 234, 244, 0.96)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, this.width, this.height);
+    ctx.drawImage(this.fogCanvas, 0, 0, this.width, this.height);
+    ctx.restore();
+  }
+
+  _drawCastleCompass(ctx) {
+    const sim = this.sim;
+    // 1인 모드이거나 탐험가 나침반 유물 보유 시, 가장 가까운 살아있는 적 성 방향을 은은하게 안내
+    if (!this.options.alwaysShowCompass && !sim.hasRelic?.('explorer_compass')) return;
+    if (sim.buffs.radarTimer > 0) return; // 레이더가 이미 모든 성을 표시 중
+    const nearest = sim.getNearestAliveFort?.();
+    if (!nearest || nearest.dist < 155) return;
+
+    const p = sim.player;
+    const f = nearest.fort;
+    const ang = Math.atan2(f.y - p.y, f.x - p.x);
+    const ax = p.x + Math.cos(ang) * 96;
+    const ay = p.y + Math.sin(ang) * 96;
+
+    ctx.save();
+    ctx.translate(ax, ay);
+    ctx.rotate(ang);
+    ctx.fillStyle = 'rgba(200, 75, 62, 0.88)';
+    ctx.strokeStyle = '#fffdf8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(11, 0);
+    ctx.lineTo(-6, -6);
+    ctx.lineTo(-3, 0);
+    ctx.lineTo(-6, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -500,6 +597,21 @@ export class GameRenderer {
       ctx.quadraticCurveTo(0, -14 - flick, 4, -2);
       ctx.closePath();
       ctx.fill();
+    } else if (resource === 'iron') {
+      this._roundRect(ctx, x - r, y - r * 0.6, r * 2, r * 1.2, 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#dbe6ee';
+      ctx.fillRect(x - r * 0.5, y - r * 0.2, r, r * 0.35);
+    } else if (resource === 'crystal') {
+      ctx.beginPath();
+      ctx.moveTo(x, y - r);
+      ctx.lineTo(x + r * 0.8, y);
+      ctx.lineTo(x, y + r);
+      ctx.lineTo(x - r * 0.8, y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
     } else {
       // arch or totem
       ctx.fillStyle = '#8b9aa6';
@@ -618,6 +730,177 @@ export class GameRenderer {
     }
   }
 
+  _drawIronNode(ctx, ir) {
+    ctx.save();
+    ctx.translate(ir.x, ir.y);
+    ctx.fillStyle = 'rgba(43, 38, 35, 0.16)';
+    ctx.beginPath();
+    ctx.ellipse(0, 5, 19, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = ir.flash > 0.2 ? '#fff' : '#65798a';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-17, 4);
+    ctx.lineTo(-12, -15);
+    ctx.lineTo(2, -21);
+    ctx.lineTo(15, -11);
+    ctx.lineTo(17, 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // 금속 광맥 반짝임
+    ctx.fillStyle = '#c9dae6';
+    ctx.fillRect(-8, -11, 7, 5);
+    ctx.fillRect(2, -7, 8, 5);
+    ctx.restore();
+
+    if (ir.hp < ir.maxHp) {
+      this._drawHpBar(ctx, ir.x, ir.y - 29, 32, ir.hp / ir.maxHp, '#5b768c');
+    }
+  }
+
+  _drawCrystalNode(ctx, cr) {
+    ctx.save();
+    ctx.translate(cr.x, cr.y);
+    ctx.fillStyle = 'rgba(69, 168, 204, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(0, 5, 20, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = cr.flash > 0.2 ? '#fff' : '#5bc4e8';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    // 중앙 큰 수정
+    ctx.beginPath();
+    ctx.moveTo(-8, 4);
+    ctx.lineTo(-10, -14);
+    ctx.lineTo(0, -26);
+    ctx.lineTo(10, -14);
+    ctx.lineTo(8, 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // 옆 작은 수정
+    ctx.fillStyle = '#9be2fa';
+    ctx.beginPath();
+    ctx.moveTo(6, 4);
+    ctx.lineTo(14, -14);
+    ctx.lineTo(17, 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    if (cr.hp < cr.maxHp) {
+      this._drawHpBar(ctx, cr.x, cr.y - 32, 34, cr.hp / cr.maxHp, '#45a8cc');
+    }
+  }
+
+  _drawWall(ctx, w) {
+    ctx.save();
+    ctx.translate(w.x, w.y);
+    const isH = w.orientation !== 'v';
+    const bw = isH ? 76 : 26;
+    const bh = isH ? 24 : 58;
+
+    ctx.fillStyle = 'rgba(43, 38, 35, 0.2)';
+    this._roundRect(ctx, -bw / 2, -bh / 2 + 6, bw, bh, 6);
+    ctx.fill();
+
+    const bodyCol = w.flash > 0.2
+      ? '#fff'
+      : w.level >= 3
+        ? '#5ea6c7'
+        : w.level === 2
+          ? '#8e9ca6'
+          : '#9c6639';
+    ctx.fillStyle = bodyCol;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.2;
+    this._roundRect(ctx, -bw / 2, -bh / 2, bw, bh, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    // 성벽 디테일 (목책 기둥 / 돌 줄눈 / 빙벽 가시)
+    ctx.strokeStyle = w.level >= 3 ? '#dff6ff' : '#2b2623';
+    ctx.lineWidth = 1.5;
+    if (isH) {
+      for (let x = -bw / 2 + 12; x < bw / 2 - 6; x += 14) {
+        ctx.beginPath();
+        ctx.moveTo(x, -bh / 2 + 2);
+        ctx.lineTo(x, bh / 2 - 2);
+        ctx.stroke();
+      }
+    } else {
+      for (let y = -bh / 2 + 12; y < bh / 2 - 6; y += 14) {
+        ctx.beginPath();
+        ctx.moveTo(-bw / 2 + 2, y);
+        ctx.lineTo(bw / 2 - 2, y);
+        ctx.stroke();
+      }
+    }
+
+    // 레벨 배지
+    ctx.fillStyle = '#fffdf8';
+    ctx.font = '900 9.5px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`Lv.${w.level}`, 0, 3);
+    ctx.restore();
+
+    this._drawHpBar(ctx, w.x, w.y - (isH ? 22 : 38), 44, w.hp / w.maxHp, w.level >= 3 ? '#45a8cc' : '#4d8b55');
+  }
+
+  _drawTower(ctx, t) {
+    ctx.save();
+    ctx.translate(t.x, t.y);
+    ctx.fillStyle = 'rgba(43, 38, 35, 0.2)';
+    ctx.beginPath();
+    ctx.ellipse(0, 8, 22, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 탑 기둥
+    ctx.fillStyle = t.level >= 3 ? '#509bb8' : t.level === 2 ? '#8f9ea8' : '#a87547';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-16, 6);
+    ctx.lineTo(-11, -30);
+    ctx.lineTo(11, -30);
+    ctx.lineTo(16, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // 상단 망루
+    ctx.fillStyle = t.level >= 3 ? '#6cc8e8' : '#3a86a8';
+    this._roundRect(ctx, -18, -42, 36, 14, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fffdf8';
+    ctx.font = '900 9.5px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`T${t.level}`, 0, -32);
+    ctx.restore();
+  }
+
+  _drawProjectiles(ctx) {
+    for (const pr of this.sim.projectiles || []) {
+      ctx.save();
+      ctx.fillStyle = pr.level >= 3 ? '#6cc8e8' : pr.level === 2 ? '#f1bc66' : '#ffffff';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(pr.x, pr.y, pr.level >= 3 ? 6 : 4.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   _drawTreasure(ctx, tr) {
     const bob = Math.sin(this.sim.time * 4) * 3;
     ctx.save();
@@ -637,6 +920,21 @@ export class GameRenderer {
       ctx.strokeStyle = '#e6f5fc';
       ctx.lineWidth = 1.6;
       ctx.strokeRect(-10, -9, 20, 12);
+    } else if (resource === 'iron') {
+      this._roundRect(ctx, x - r, y - r * 0.6, r * 2, r * 1.2, 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#dbe6ee';
+      ctx.fillRect(x - r * 0.5, y - r * 0.2, r, r * 0.35);
+    } else if (resource === 'crystal') {
+      ctx.beginPath();
+      ctx.moveTo(x, y - r);
+      ctx.lineTo(x + r * 0.8, y);
+      ctx.lineTo(x, y + r);
+      ctx.lineTo(x - r * 0.8, y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
     } else {
       ctx.fillStyle = '#9c6639';
       ctx.strokeStyle = INK;
@@ -712,32 +1010,57 @@ export class GameRenderer {
     ctx.closePath();
     ctx.fill();
 
+    // 본성 왕관 깃발
+    if (f.isCapital) {
+      ctx.fillStyle = '#f1bc66';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-12, -52);
+      ctx.lineTo(-9, -64);
+      ctx.lineTo(0, -56);
+      ctx.lineTo(9, -64);
+      ctx.lineTo(12, -52);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // 출격 진행 게이지 (병사가 성에서 곧 걸어나옴을 직관적으로 표시)
+    const maxCd = this.sim.cfg.castleSpawnInterval || 24;
+    const spawnPct = Math.max(0, Math.min(1, 1 - (f.spawnTimer ?? maxCd) / maxCd));
+    ctx.fillStyle = 'rgba(43, 38, 35, 0.55)';
+    ctx.fillRect(-20, 10, 40, 4);
+    ctx.fillStyle = '#e09f3e';
+    ctx.fillRect(-20, 10, 40 * spawnPct, 4);
+
     ctx.restore();
-    this._drawHpBar(ctx, f.x, f.y - 62, 56, f.hp / f.maxHp, '#c84b3e');
+    this._drawHpBar(ctx, f.x, f.y - (f.isCapital ? 72 : 62), f.isCapital ? 66 : 56, f.hp / f.maxHp, '#c84b3e');
   }
 
   _drawHouse(ctx, h) {
+    const lv = h.level || 1;
     ctx.save();
     ctx.translate(h.x, h.y);
     ctx.fillStyle = 'rgba(43, 38, 35, 0.18)';
     ctx.beginPath();
-    ctx.ellipse(0, 8, 30, 13, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 8, 30 + lv * 3, 13, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 벽
-    ctx.fillStyle = '#faf5e8';
+    // 벽 (Lv.3은 석재 트림)
+    ctx.fillStyle = lv >= 3 ? '#eae4d5' : '#faf5e8';
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2.2;
-    this._roundRect(ctx, -24, -22, 48, 28, 4);
+    this._roundRect(ctx, -24 - lv * 2, -22, 48 + lv * 4, 28, 4);
     ctx.fill();
     ctx.stroke();
 
-    // 지붕
-    ctx.fillStyle = '#c84b3e';
+    // 지붕 (Lv.1 빨강 → Lv.2 짙은 청록 → Lv.3 황금 극지 지붕)
+    ctx.fillStyle = lv >= 3 ? '#d9982c' : lv === 2 ? '#2f7a78' : '#c84b3e';
     ctx.beginPath();
-    ctx.moveTo(-30, -18);
-    ctx.lineTo(0, -44);
-    ctx.lineTo(30, -18);
+    ctx.moveTo(-30 - lv * 2, -18);
+    ctx.lineTo(0, -44 - lv * 2);
+    ctx.lineTo(30 + lv * 2, -18);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
@@ -745,20 +1068,31 @@ export class GameRenderer {
     // 지붕 눈
     ctx.fillStyle = '#f4f8fc';
     ctx.beginPath();
-    ctx.moveTo(0, -43);
+    ctx.moveTo(0, -43 - lv * 2);
     ctx.lineTo(14, -30);
     ctx.quadraticCurveTo(6, -33, 0, -29);
     ctx.quadraticCurveTo(-6, -33, -14, -30);
     ctx.closePath();
     ctx.fill();
 
-    // 문 & 창문
+    // 문 & 창문 & 레벨 배지
     ctx.fillStyle = '#9c6639';
     ctx.fillRect(-7, -12, 14, 18);
     ctx.strokeRect(-7, -12, 14, 18);
     ctx.fillStyle = '#e09f3e';
     ctx.fillRect(10, -14, 9, 9);
     ctx.strokeRect(10, -14, 9, 9);
+
+    ctx.fillStyle = '#fffdf8';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.6;
+    this._roundRect(ctx, -15, -31, 30, 13, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = INK;
+    ctx.font = '900 9px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`Lv.${lv}`, 0, -21.5);
     ctx.restore();
   }
 
@@ -777,7 +1111,7 @@ export class GameRenderer {
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = stall.index === 0 ? '#c84b3e' : '#2f7a78';
+    ctx.fillStyle = stall.index === 0 ? '#c84b3e' : stall.index === 2 ? '#3a86a8' : '#2f7a78';
     this._roundRect(ctx, -30, -22, 60, 10, 4);
     ctx.fill();
     ctx.stroke();
@@ -785,7 +1119,7 @@ export class GameRenderer {
     ctx.fillStyle = '#fffdf7';
     ctx.font = '800 9.5px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(stall.index === 0 ? '고기 판매' : '나무·돌', 0, -14);
+    ctx.fillText(stall.index === 0 ? '고기 판매' : stall.index === 2 ? '철·수정' : '나무·돌', 0, -14);
     ctx.restore();
   }
 
@@ -1056,6 +1390,21 @@ export class GameRenderer {
       this._roundRect(ctx, -22, 13, 44, 8, 4);
       ctx.fill();
       ctx.stroke();
+    } else if (resource === 'iron') {
+      this._roundRect(ctx, x - r, y - r * 0.6, r * 2, r * 1.2, 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#dbe6ee';
+      ctx.fillRect(x - r * 0.5, y - r * 0.2, r, r * 0.35);
+    } else if (resource === 'crystal') {
+      ctx.beginPath();
+      ctx.moveTo(x, y - r);
+      ctx.lineTo(x + r * 0.8, y);
+      ctx.lineTo(x, y + r);
+      ctx.lineTo(x - r * 0.8, y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
     } else {
       ctx.fillRect(-20, -20, 14, 7);
       ctx.fillRect(-20, 13, 14, 7);
@@ -1169,6 +1518,21 @@ export class GameRenderer {
 
     if (sim.truck.riding && sim.truck.level > 0) {
       this._drawTruck(ctx, p.x, p.y, sim.truck.angle, sim.truck.level, turbo);
+    } else if (resource === 'iron') {
+      this._roundRect(ctx, x - r, y - r * 0.6, r * 2, r * 1.2, 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#dbe6ee';
+      ctx.fillRect(x - r * 0.5, y - r * 0.2, r, r * 0.35);
+    } else if (resource === 'crystal') {
+      ctx.beginPath();
+      ctx.moveTo(x, y - r);
+      ctx.lineTo(x + r * 0.8, y);
+      ctx.lineTo(x, y + r);
+      ctx.lineTo(x - r * 0.8, y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
     } else {
       const bob = Math.sin(p.bobPhase) * 2;
       ctx.save();
@@ -1250,6 +1614,19 @@ export class GameRenderer {
       ctx.quadraticCurveTo(16, -6, 16, 2);
       ctx.quadraticCurveTo(10, 7, 2, 4);
       ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 빙결 보호막 버프 오라
+    if (sim.buffs.shieldTimer > 0) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(91, 196, 232, 0.85)';
+      ctx.fillStyle = 'rgba(91, 196, 232, 0.16)';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y - 8, 30, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.restore();
@@ -1354,6 +1731,21 @@ export class GameRenderer {
       ctx.lineTo(x - r * 0.4, y - r * 0.8);
       ctx.lineTo(x + r * 0.7, y - r * 0.3);
       ctx.lineTo(x + r, y + r * 0.6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (resource === 'iron') {
+      this._roundRect(ctx, x - r, y - r * 0.6, r * 2, r * 1.2, 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#dbe6ee';
+      ctx.fillRect(x - r * 0.5, y - r * 0.2, r, r * 0.35);
+    } else if (resource === 'crystal') {
+      ctx.beginPath();
+      ctx.moveTo(x, y - r);
+      ctx.lineTo(x + r * 0.8, y);
+      ctx.lineTo(x, y + r);
+      ctx.lineTo(x - r * 0.8, y);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();

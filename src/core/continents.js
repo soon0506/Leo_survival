@@ -1,6 +1,6 @@
 /**
- * 5개 부루마블식 세계 정복 대륙 정의 및 결정론적 설원 레이아웃 생성기
- * A버전(4자리 작전 코드)과 B버전(배틀쉽 배치) 모두 이 모듈을 공유한다.
+ * 7개 부루마블식 세계 정복 대륙 정의 및 결정론적 설원 레이아웃 생성기
+ * 적 성 3~5기, 장벽·감시탑·집 전략 거점, 철광석·빙정석 광맥, 유물 상자 배치
  */
 
 import { createRng, pickOne, randInt, shuffle } from './prng.js';
@@ -13,120 +13,231 @@ export const CONTINENTS = [
     id: 'first-snow',
     name: '하얀 첫 설원',
     shortName: '1. 첫 설원',
-    gridSize: 5,
+    gridSize: 6,
     difficulty: 1,
-    fogRadius: 215,
-    raidInterval: 78,
+    castleCount: 3,
+    fogRadius: 235,
+    raidInterval: 58,
+    castleSpawnInterval: 26,
+    castleMaxSoldiers: 2,
+    maxActiveRaiders: 6,
+    raiderSwordLevel: 1,
     raidersPerWave: 1,
-    fortHp: 110,
-    treeHp: 32,
-    bearHp: 44,
-    bossHp: 115,
-    stoneHp: 48,
-    raiderHp: 45,
-    snowDensity: 46,
+    fortHp: 185,
+    treeHp: 34,
+    bearHp: 48,
+    bossHp: 145,
+    stoneHp: 52,
+    ironHp: 72,
+    crystalHp: 100,
+    ironChance: 0,
+    crystalChance: 0,
+    raiderHp: 46,
+    snowDensity: 44,
     snowColor: '#eef5fa',
     snowShade: '#dce8f2',
     treeColor: '#2f7a78',
     treeLight: '#3f9995',
     pathColor: '#dfc6a4',
-    desc: '부드러운 눈밭에서 도끼와 첫 작업차를 마련해 적 요새 3기를 무너뜨려요.',
+    desc: '적 성 3기를 무너뜨려 영토를 넓혀 보세요. 장벽과 집으로 첫 방어선을 세우는 대륙이에요.',
   },
   {
     index: 1,
     id: 'pine-forest',
     name: '얼음 소나무 숲',
     shortName: '2. 소나무 숲',
-    gridSize: 5,
+    gridSize: 6,
     difficulty: 2,
-    fogRadius: 200,
-    raidInterval: 68,
+    castleCount: 3,
+    fogRadius: 220,
+    raidInterval: 54,
+    castleSpawnInterval: 24,
+    castleMaxSoldiers: 2,
+    maxActiveRaiders: 7,
+    raiderSwordLevel: 1,
     raidersPerWave: 2,
-    fortHp: 160,
-    treeHp: 44,
-    bearHp: 62,
-    bossHp: 155,
-    stoneHp: 62,
-    raiderHp: 62,
-    snowDensity: 56,
+    fortHp: 280,
+    treeHp: 46,
+    bearHp: 68,
+    bossHp: 210,
+    stoneHp: 68,
+    ironHp: 88,
+    crystalHp: 120,
+    ironChance: 0.42,
+    crystalChance: 0,
+    raiderHp: 64,
+    snowDensity: 54,
     snowColor: '#e9f2f7',
     snowShade: '#d2e2ec',
     treeColor: '#26655f',
     treeLight: '#34837b',
     pathColor: '#d5b994',
-    desc: '단단한 돌 바위와 칼 든 적들이 처음 등장해요. 집을 지어 병사를 모아 보세요.',
+    desc: '철광석이 처음 등장해요! 집을 Lv.2로 올리고 감시탑을 세워 적 성 3기를 점령하세요.',
   },
   {
     index: 2,
     id: 'bear-canyon',
     name: '북극곰 협곡',
     shortName: '3. 곰 협곡',
-    gridSize: 5,
+    gridSize: 6,
     difficulty: 3,
-    fogRadius: 190,
-    raidInterval: 60,
+    castleCount: 4,
+    fogRadius: 208,
+    raidInterval: 50,
+    castleSpawnInterval: 22,
+    castleMaxSoldiers: 2,
+    maxActiveRaiders: 8,
+    raiderSwordLevel: 2,
     raidersPerWave: 2,
-    fortHp: 220,
-    treeHp: 56,
-    bearHp: 85,
-    bossHp: 210,
-    stoneHp: 78,
-    raiderHp: 82,
+    fortHp: 390,
+    treeHp: 60,
+    bearHp: 94,
+    bossHp: 295,
+    stoneHp: 86,
+    ironHp: 110,
+    crystalHp: 145,
+    ironChance: 0.55,
+    crystalChance: 0,
+    raiderHp: 88,
     snowDensity: 64,
     snowColor: '#eef1f6',
     snowShade: '#d6dde8',
     treeColor: '#376c78',
     treeLight: '#498694',
     pathColor: '#ccb292',
-    desc: '덩치 큰 북극곰과 곰 대장이 버티는 협곡. 작업차 레벨업이 큰 힘이 돼요.',
+    desc: '적 성이 4기로 늘어나고 Lv.2 검병과 곰 대장이 버티는 협곡. 성을 하나씩 정복해 전선을 밀어 올리세요.',
   },
   {
     index: 3,
+    id: 'crystal-cavern',
+    name: '수정 동굴 지대',
+    shortName: '4. 수정 동굴',
+    gridSize: 7,
+    difficulty: 4,
+    castleCount: 4,
+    fogRadius: 198,
+    raidInterval: 48,
+    castleSpawnInterval: 21,
+    castleMaxSoldiers: 2,
+    maxActiveRaiders: 9,
+    raiderSwordLevel: 2,
+    raidersPerWave: 2,
+    fortHp: 530,
+    treeHp: 76,
+    bearHp: 125,
+    bossHp: 400,
+    stoneHp: 108,
+    ironHp: 136,
+    crystalHp: 165,
+    ironChance: 0.58,
+    crystalChance: 0.36,
+    raiderHp: 116,
+    snowDensity: 72,
+    snowColor: '#e7f2f8',
+    snowShade: '#c8dfee',
+    treeColor: '#2d687d',
+    treeLight: '#3f869e',
+    pathColor: '#c7b49e',
+    desc: '희귀한 빙정석(수정)이 빛나는 7×7 광활한 설원! 수정으로 도끼·전차 Lv.6 이상과 빙정 포탑을 열어 보세요.',
+  },
+  {
+    index: 4,
     id: 'blizzard-keep',
     name: '눈보라 요새',
-    shortName: '4. 눈보라 요새',
-    gridSize: 6,
-    difficulty: 4,
-    fogRadius: 175,
-    raidInterval: 54,
+    shortName: '5. 눈보라 요새',
+    gridSize: 7,
+    difficulty: 5,
+    castleCount: 4,
+    fogRadius: 186,
+    raidInterval: 45,
+    castleSpawnInterval: 20,
+    castleMaxSoldiers: 3,
+    maxActiveRaiders: 10,
+    raiderSwordLevel: 2,
     raidersPerWave: 3,
-    fortHp: 290,
-    treeHp: 68,
-    bearHp: 108,
-    bossHp: 270,
-    stoneHp: 96,
-    raiderHp: 105,
-    snowDensity: 84,
+    fortHp: 710,
+    treeHp: 94,
+    bearHp: 160,
+    bossHp: 520,
+    stoneHp: 132,
+    ironHp: 168,
+    crystalHp: 200,
+    ironChance: 0.62,
+    crystalChance: 0.45,
+    raiderHp: 148,
+    snowDensity: 88,
     snowColor: '#e6edf4',
     snowShade: '#cad7e5',
     treeColor: '#2e586e',
     treeLight: '#3e728d',
     pathColor: '#c3ad96',
-    desc: '시야가 좁고 적 습격이 빨라요. 동료와 호흡을 맞춰 방어선을 세워야 해요.',
+    desc: '거센 눈보라 속에 적 성 4기가 버티고 있어요. 강철 빙벽과 신호탄, 관제실 무전을 총동원하세요.',
   },
   {
-    index: 4,
-    id: 'polar-finale',
-    name: '최후의 극지 대륙',
-    shortName: '5. 극지 대륙',
-    gridSize: 6,
-    difficulty: 5,
-    fogRadius: 165,
-    raidInterval: 48,
+    index: 5,
+    id: 'iron-steppe',
+    name: '혹한의 강철 평원',
+    shortName: '6. 강철 평원',
+    gridSize: 7,
+    difficulty: 6,
+    castleCount: 5,
+    fogRadius: 180,
+    raidInterval: 42,
+    castleSpawnInterval: 19,
+    castleMaxSoldiers: 3,
+    maxActiveRaiders: 11,
+    raiderSwordLevel: 3,
     raidersPerWave: 3,
-    fortHp: 380,
-    treeHp: 82,
-    bearHp: 138,
-    bossHp: 350,
-    stoneHp: 120,
-    raiderHp: 132,
-    snowDensity: 102,
+    fortHp: 940,
+    treeHp: 116,
+    bearHp: 205,
+    bossHp: 680,
+    stoneHp: 160,
+    ironHp: 205,
+    crystalHp: 245,
+    ironChance: 0.68,
+    crystalChance: 0.52,
+    raiderHp: 188,
+    snowDensity: 96,
+    snowColor: '#e6ecf2',
+    snowShade: '#c4d0df',
+    treeColor: '#36516b',
+    treeLight: '#496a8a',
+    pathColor: '#bca790',
+    desc: '적 성 5기가 사방을 에워싼 대격전지! 정복한 성마다 전진 기지를 세워야 승리할 수 있어요.',
+  },
+  {
+    index: 6,
+    id: 'polar-empire',
+    name: '최후의 극지 제국',
+    shortName: '7. 극지 제국',
+    gridSize: 8,
+    difficulty: 7,
+    castleCount: 5,
+    fogRadius: 175,
+    raidInterval: 40,
+    castleSpawnInterval: 18,
+    castleMaxSoldiers: 3,
+    maxActiveRaiders: 12,
+    raiderSwordLevel: 3,
+    raidersPerWave: 3,
+    fortHp: 1260,
+    treeHp: 142,
+    bearHp: 260,
+    bossHp: 880,
+    stoneHp: 195,
+    ironHp: 250,
+    crystalHp: 300,
+    ironChance: 0.7,
+    crystalChance: 0.6,
+    raiderHp: 235,
+    snowDensity: 108,
     snowColor: '#e8edf7',
-    snowShade: '#c6d1e6',
+    snowShade: '#c3cfe4',
     treeColor: '#334d6d',
     treeLight: '#456791',
-    pathColor: '#bfa992',
-    desc: '마지막 대륙이에요. 여기까지 정복하면 지구 전체가 리오 탐험대의 땅이 됩니다.',
+    pathColor: '#b9a38c',
+    desc: '8×8 초대형 극지 제국! 황제 성채를 포함한 5개 적 성을 모두 무너뜨리면 지구가 리오 탐험대의 땅이 됩니다.',
   },
 ];
 
@@ -165,91 +276,85 @@ export function getCampSector(gridSize) {
 }
 
 /**
- * 직선 3칸(적 요새), 직선 2칸(곰 소굴), 1칸(설계도), 1칸(보물×2)을 비중복 배치
+ * 적 성 3~5기(넓게 분산 배치해 성을 부술 때마다 영토가 전진 확장되도록),
+ * 곰 대장 소굴 2~3칸, 설계도 1~2칸, 보급·유물 상자 3~4칸 배치
  */
-export function placeHiddenTargets(rng, gridSize, camp) {
+export function placeHiddenTargets(rng, gridSize, camp, castleCount = 3) {
   const forbidden = new Set([sectorKey(camp.col, camp.row)]);
-  // 캠프 바로 옆 좌우/위 1칸은 초반 접근성 확보를 위해 요새 시작에서 제외
-  const fortForbidden = new Set([
+  const castleForbidden = new Set([
     sectorKey(camp.col, camp.row),
     sectorKey(camp.col - 1, camp.row),
     sectorKey(camp.col + 1, camp.row),
     sectorKey(camp.col, camp.row - 1),
   ]);
 
+  // 후보 칸을 캠프에서의 거리별로 고르게 분산 (가까운 전초 성 1기 + 중거리 성 + 최북단 본성!)
+  const candidates = [];
+  for (let r = 0; r < gridSize; r += 1) {
+    for (let c = 0; c < gridSize; c += 1) {
+      const k = sectorKey(c, r);
+      if (castleForbidden.has(k)) continue;
+      const dist = Math.abs(c - camp.col) + Math.abs(r - camp.row);
+      candidates.push({ col: c, row: r, dist });
+    }
+  }
+
   const fortCells = [];
-  const fortCandidates = [];
-  for (let r = 0; r < gridSize; r += 1) {
-    for (let c = 0; c < gridSize; c += 1) {
-      // 가로 3칸
-      if (c + 2 < gridSize) {
-        const line = [
-          { col: c, row: r },
-          { col: c + 1, row: r },
-          { col: c + 2, row: r },
-        ];
-        if (line.every((p) => !fortForbidden.has(sectorKey(p.col, p.row)))) {
-          fortCandidates.push(line);
-        }
-      }
-      // 세로 3칸
-      if (r + 2 < gridSize) {
-        const line = [
-          { col: c, row: r },
-          { col: c, row: r + 1 },
-          { col: c, row: r + 2 },
-        ];
-        if (line.every((p) => !fortForbidden.has(sectorKey(p.col, p.row)))) {
-          fortCandidates.push(line);
-        }
+  const shuffled = shuffle(rng, candidates);
+  // 1) 최북단(row 0~1)에 메인 성채 1기 우선 배치
+  const northPool = shuffled.filter((p) => p.row <= 1);
+  if (northPool.length > 0) {
+    const mainCastle = northPool[0];
+    fortCells.push({ col: mainCastle.col, row: mainCastle.row, isCapital: true });
+    forbidden.add(sectorKey(mainCastle.col, mainCastle.row));
+  }
+
+  // 2) 나머지 성채는 서로 최소 맨해튼 거리 2 이상 떨어지게 배치해 영토 확장감이 뚜렷하게
+  const remainingNeeded = Math.max(2, castleCount) - fortCells.length;
+  for (let minSep = 3; minSep >= 1 && fortCells.length < castleCount; minSep -= 1) {
+    for (const p of shuffled) {
+      if (fortCells.length >= castleCount) break;
+      const k = sectorKey(p.col, p.row);
+      if (forbidden.has(k)) continue;
+      const farEnough = fortCells.every(
+        (f) => Math.abs(f.col - p.col) + Math.abs(f.row - p.row) >= minSep,
+      );
+      if (farEnough) {
+        fortCells.push({ col: p.col, row: p.row, isCapital: false });
+        forbidden.add(k);
       }
     }
   }
-  // 위쪽(북쪽)에 가까운 후보를 우선 섞어 배치
-  const upperCandidates = fortCandidates.filter((line) => line.every((p) => p.row <= gridSize - 2));
-  const chosenFort = pickOne(rng, upperCandidates.length ? upperCandidates : fortCandidates);
-  chosenFort.forEach((p) => {
-    fortCells.push(p);
-    forbidden.add(sectorKey(p.col, p.row));
-  });
 
-  // 곰 대장 소굴 (직선 2칸)
-  const bearCandidates = [];
-  for (let r = 0; r < gridSize; r += 1) {
-    for (let c = 0; c < gridSize; c += 1) {
-      if (c + 1 < gridSize) {
-        const line = [{ col: c, row: r }, { col: c + 1, row: r }];
-        if (line.every((p) => !forbidden.has(sectorKey(p.col, p.row)))) bearCandidates.push(line);
-      }
-      if (r + 1 < gridSize) {
-        const line = [{ col: c, row: r }, { col: c, row: r + 1 }];
-        if (line.every((p) => !forbidden.has(sectorKey(p.col, p.row)))) bearCandidates.push(line);
-      }
-    }
+  // 곰 대장 소굴 (2~3마리)
+  const bearTargetCount = gridSize >= 7 ? 3 : 2;
+  const bearCells = [];
+  for (const p of shuffle(rng, candidates)) {
+    if (bearCells.length >= bearTargetCount) break;
+    const k = sectorKey(p.col, p.row);
+    if (forbidden.has(k)) continue;
+    bearCells.push({ col: p.col, row: p.row });
+    forbidden.add(k);
   }
-  const bearCells = pickOne(rng, bearCandidates);
-  bearCells.forEach((p) => forbidden.add(sectorKey(p.col, p.row)));
 
-  // 나머지 빈 칸에서 설계도 1칸, 보물 2칸
+  // 나머지 빈 칸에서 설계도 1칸, 보급/유물 상자 3~4칸
   const rest = [];
   for (let r = 0; r < gridSize; r += 1) {
     for (let c = 0; c < gridSize; c += 1) {
-      if (!forbidden.has(sectorKey(c, r))) rest.push({ col: c, row: r });
+      const k = sectorKey(c, r);
+      if (!forbidden.has(k)) rest.push({ col: c, row: r });
     }
   }
   const shuffledRest = shuffle(rng, rest);
-  const blueprintCell = shuffledRest[0];
-  const treasureCells = [shuffledRest[1], shuffledRest[2]].filter(Boolean);
+  const blueprintCell = shuffledRest[0] || null;
+  const treasureCount = gridSize >= 7 ? 4 : 3;
+  const treasureCells = shuffledRest.slice(1, 1 + treasureCount);
 
   return { fortCells, bearCells, blueprintCell, treasureCells };
 }
 
 /**
  * 결정론적 대륙 전체 레이아웃 생성
- * @param {string|number} seed - A버전: 4자리 작전 코드, B버전: 팀 시드
- * @param {number} continentIndex - 0..4
- * @param {'A'|'B'} mode
- * @param {object|null} customTargets - B버전 배틀쉽 그리드에서 넘어온 타깃 좌표
  */
 export function createContinentLayout(seed, continentIndex, mode = 'A', customTargets = null) {
   const cfg = getContinent(continentIndex);
@@ -260,7 +365,7 @@ export function createContinentLayout(seed, continentIndex, mode = 'A', customTa
   const campPos = sectorCenter(camp.col, camp.row);
 
   const rng = createRng(`layout:${mode}:${seed}:c${continentIndex}`);
-  const targets = customTargets || placeHiddenTargets(rng, gridSize, camp);
+  const targets = customTargets || placeHiddenTargets(rng, gridSize, camp, cfg.castleCount);
 
   const fortSet = new Set(targets.fortCells.map((p) => sectorKey(p.col, p.row)));
   const bearSet = new Set(targets.bearCells.map((p) => sectorKey(p.col, p.row)));
@@ -292,7 +397,7 @@ export function createContinentLayout(seed, continentIndex, mode = 'A', customTa
     };
   });
 
-  // 섹터별 요약 정보 (관제실 위성 지도 & 배틀쉽 표시용)
+  // 섹터별 요약 정보
   const sectors = [];
   for (let r = 0; r < gridSize; r += 1) {
     for (let c = 0; c < gridSize; c += 1) {
@@ -328,32 +433,31 @@ export function createContinentLayout(seed, continentIndex, mode = 'A', customTa
     });
   }
 
-  // 집 건설 패드 위치 (캠프 북쪽 + 좌/우 전방 전략 지점 3~4곳)
-  const housePadSpots = [];
-  const candidateHouseSectors = [
-    { col: Math.max(0, camp.col - 1), row: camp.row },
-    { col: Math.min(gridSize - 1, camp.col + 1), row: camp.row },
-    { col: camp.col, row: Math.max(0, camp.row - 1) },
+  // 초기 캠프 주변 집 건설 패드 2곳 (추가 집 터는 적 성 정복 시 영토 확장으로 해금!)
+  const housePadSpots = [
+    { col: Math.max(0, camp.col - 1), row: camp.row, x: campPos.x - 156, y: campPos.y + 8 },
+    { col: Math.min(gridSize - 1, camp.col + 1), row: camp.row, x: campPos.x + 156, y: campPos.y + 8 },
   ];
-  if (gridSize >= 6) {
-    candidateHouseSectors.push({ col: Math.max(0, camp.col - 1), row: Math.max(0, camp.row - 2) });
-  }
-  candidateHouseSectors.forEach((sec, idx) => {
-    const center = sectorCenter(sec.col, sec.row);
-    housePadSpots.push({
-      col: sec.col,
-      row: sec.row,
-      x: center.x + (idx === 0 ? 18 : idx === 1 ? -18 : 0),
-      y: center.y + (idx === 2 ? 32 : 0),
-    });
-  });
 
-  // 황금 나무 위치 (관제사가 찍어줄 수 있는 귀한 자원)
+  // 초기 캠프 방어 장벽 패드 3곳 (북쪽 중앙, 서쪽, 동쪽 요충지)
+  const wallPadSpots = [
+    { id: 'wall-north', label: '북쪽 장벽', x: campPos.x, y: campPos.y - 118, orientation: 'h', col: camp.col, row: Math.max(0, camp.row - 1) },
+    { id: 'wall-west', label: '서쪽 장벽', x: campPos.x - 134, y: campPos.y - 54, orientation: 'v', col: Math.max(0, camp.col - 1), row: camp.row },
+    { id: 'wall-east', label: '동쪽 장벽', x: campPos.x + 134, y: campPos.y - 54, orientation: 'v', col: Math.min(gridSize - 1, camp.col + 1), row: camp.row },
+  ];
+
+  // 초기 캠프 감시탑 패드 2곳 (북서/북동)
+  const towerPadSpots = [
+    { id: 'tower-nw', label: '서쪽 감시탑', x: campPos.x - 106, y: campPos.y - 108, col: camp.col, row: camp.row },
+    { id: 'tower-ne', label: '동쪽 감시탑', x: campPos.x + 106, y: campPos.y - 108, col: camp.col, row: camp.row },
+  ];
+
+  // 황금 나무 위치
   const goldenTreeKeys = [];
   const goldenCandidates = shuffle(
     rng,
     sectors.filter((s) => s.kind === 'field' || s.kind === 'treasure'),
-  ).slice(0, 3);
+  ).slice(0, 4);
   goldenCandidates.forEach((s) => goldenTreeKeys.push(s.key));
 
   return {
@@ -371,6 +475,8 @@ export function createContinentLayout(seed, continentIndex, mode = 'A', customTa
     sectors,
     hills,
     housePadSpots,
+    wallPadSpots,
+    towerPadSpots,
     goldenTreeKeys,
   };
 }
